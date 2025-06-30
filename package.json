@@ -1,0 +1,10 @@
+{
+  "name": "bottom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scroll-driven p5.js image showcase (refactored into ES modules).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
