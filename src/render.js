@@ -54,3 +54,46 @@ export function computeBreathAlpha(millis) {
     BREATH.maxAlpha,
   );
 }
+
+/**
+ * Spawn the floating particle. `random` must return a unit value in `[0, 1)`
+ * (p5's `random()` in the browser, `Math.random` in tests).
+ */
+export function createParticle(random = Math.random, canvas = CANVAS) {
+  const next = typeof random === 'function' ? random : Math.random;
+  const unit = () => {
+    const value = Number(next());
+    return Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 0;
+  };
+
+  const velocity = () =>
+    PARTICLE.minVelocity +
+    unit() * (PARTICLE.maxVelocity - PARTICLE.minVelocity);
+
+  return {
+    x: unit() * canvas.width,
+    y: unit() * canvas.height,
+    size: PARTICLE.baseScale,
+    velocityX: velocity(),
+    velocityY: velocity(),
+  };
+}
+
+/**
+ * Allowed center-position bounds for the particle. When the particle is larger
+ * than the canvas the half extents are clamped so `min <= max` still holds.
+ */
+export function getParticleBounds(canvas = CANVAS) {
+  const width = Number.isFinite(canvas?.width) ? canvas.width : 0;
+  const height = Number.isFinite(canvas?.height) ? canvas.height : 0;
+  const halfWidth = Math.min(PARTICLE.width / 2, width / 2);
+  const halfHeight = Math.min(PARTICLE.height / 2, height / 2);
+
+  return {
+    minX: halfWidth,
+    maxX: width - halfWidth,
+    minY: halfHeight,
+    maxY: height - halfHeight,
+  };
+}
+
