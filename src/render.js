@@ -97,3 +97,64 @@ export function getParticleBounds(canvas = CANVAS) {
   };
 }
 
+function bounceAxis(position, velocity, min, max) {
+  const next = position + velocity;
+  const lower = Math.min(min, max);
+  const upper = Math.max(min, max);
+
+  let reflected = next;
+  let nextVelocity = velocity;
+
+  if (next < lower) {
+    reflected = lower + (lower - next);
+    nextVelocity = Math.abs(velocity);
+  } else if (next > upper) {
+    reflected = upper - (next - upper);
+    nextVelocity = -Math.abs(velocity);
+  }
+
+  // Degenerate bounds (particle larger than the canvas) and huge overshoots
+  // are clamped back into the valid range.
+  return {
+    position: Math.min(Math.max(reflected, lower), upper),
+    velocity: nextVelocity,
+  };
+}
+
+/**
+ * Advance the particle by one frame, bouncing off the current particle bounds.
+ * Mutates and returns `particle`; invalid input is returned untouched.
+ */
+export function stepParticle(particle, canvas = CANVAS) {
+  if (!particle || !Number.isFinite(particle.x) || !Number.isFinite(particle.y)) {
+    return particle;
+  }
+
+  const bounds = getParticleBounds(canvas);
+  const velocityX = Number.isFinite(particle.velocityX) ? particle.velocityX : 0;
+  const velocityY = Number.isFinite(particle.velocityY) ? particle.velocityY : 0;
+
+  const x = bounceAxis(particle.x, velocityX, bounds.minX, bounds.maxX);
+  const y = bounceAxis(particle.y, velocityY, bounds.minY, bounds.maxY);
+
+  particle.x = x.position;
+  particle.velocityX = x.velocity;
+  particle.y = y.position;
+  particle.velocityY = y.velocity;
+
+  return particle;
+}
+
+function drawSizedImage(graphics, image, x, y, width, height) {
+  if (!image || typeof graphics.image !== 'function') return false;
+
+  const size = getImageSize(image);
+  const drawWidth = Number.isFinite(width) ? width : size.width;
+  const drawHeight = Number.isFinite(height) ? height : size.height;
+
+  if (!Number.isFinite(drawWidth) || !Number.isFinite(drawHeight)) return false;
+  if (drawWidth <= 0 || drawHeight <= 0) return false;
+
+  graphics.image(image, x, y, drawWidth, drawHeight);
+  return true;
+}
