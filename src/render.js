@@ -164,3 +164,95 @@ function drawSizedImage(graphics, image, x, y, width, height) {
  * adapter (see `createGraphicsAdapter` in main.js). The frame object carries
  * `{ assets, index, zoomLevel, particle }`.
  */
+export function drawScene(graphics, frame) {
+  if (!graphics || !frame) return;
+
+  const width = Number.isFinite(graphics.width) ? graphics.width : 0;
+  const height = Number.isFinite(graphics.height) ? graphics.height : 0;
+  const centerX = width / 2;
+  const centerY = height / 2;
+  const rawMillis = typeof graphics.millis === 'function' ? graphics.millis() : 0;
+  const millis = Number.isFinite(rawMillis) ? rawMillis : 0;
+  const assets = frame.assets || {};
+  const canvas = { width, height };
+
+  // 1. Reset the frame.
+  if (typeof graphics.background === 'function') {
+    graphics.background(BACKGROUND_COLOR);
+  }
+
+  // 2. Bottom background image (4b.png), stretched over the whole canvas.
+  drawSizedImage(graphics, assets.bottom, centerX, centerY, width, height);
+
+  // 3. Floating particle (b.png).
+  const particle = frame.particle;
+  if (particle) {
+    stepParticle(particle, canvas);
+    if (assets.particle) {
+      const scale = computeParticleScale(millis);
+      const alpha = computeParticleAlpha(millis);
+      if (typeof graphics.tint === 'function') graphics.tint(255, alpha);
+      drawSizedImage(
+        graphics,
+        assets.particle,
+        particle.x,
+        particle.y,
+        PARTICLE.width * scale,
+        PARTICLE.height * scale,
+      );
+      if (typeof graphics.noTint === 'function') graphics.noTint();
+    }
+  }
+
+  // 4. Current scene layers.
+  const zoomLevel = Number.isFinite(frame.zoomLevel) ? frame.zoomLevel : 0;
+  const scene = getSceneAsset(assets, frame.index);
+  if (scene && scene.foreground && zoomLevel > 0) {
+    const foregroundSize = getImageSize(scene.foreground);
+    const hasForegroundSize =
+      foregroundSize.width > 0 && foregroundSize.height > 0;
+
+    if (hasForegroundSize) {
+      // 4a. Per-scene background with breathing alpha.
+      if (scene.background) {
+        const backgroundSize = getImageSize(scene.background);
+        const alpha = computeBreathAlpha(millis);
+        if (typeof graphics.tint === 'function') graphics.tint(255, alpha);
+        drawSizedImage(
+          graphics,
+          scene.background,
+          centerX,
+          centerY,
+          backgroundSize.width * zoomLevel,
+          backgroundSize.height * zoomLevel,
+        );
+        if (typeof graphics.noTint === 'function') graphics.noTint();
+      }
+
+      // 4b. Foreground, scaled by the current zoom level.
+      drawSizedImage(
+        graphics,
+        scene.foreground,
+        centerX,
+        centerY,
+        foregroundSize.width * zoomLevel,
+        foregroundSize.height * zoomLevel,
+      );
+
+      // 4c. Static overlay (z.png) at native size.
+      if (scene.overlay) {
+        drawSizedImage(graphics, scene.overlay, centerX, centerY);
+      }
+
+      // 4d. Mouse-following layer (s.png) at native size.
+      if (scene.follow) {
+        const mouseX = Number.isFinite(graphics.mouseX) ? graphics.mouseX : centerX;
+        const mouseY = Number.isFinite(graphics.mouseY) ? graphics.mouseY : centerY;
+        drawSizedImage(graphics, scene.follow, mouseX, mouseY);
+      }
+    }
+  }
+
+  // 5. Top overlay (4z.png) at native size.
+  drawSizedImage(graphics, assets.top, centerX, centerY);
+}
