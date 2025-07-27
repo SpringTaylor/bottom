@@ -158,3 +158,9 @@ function drawSizedImage(graphics, image, x, y, width, height) {
   graphics.image(image, x, y, drawWidth, drawHeight);
   return true;
 }
+
+/**
+ * Render one frame of the sketch through a minimal p5-compatible `graphics`
+ * adapter (see `createGraphicsAdapter` in main.js). The frame object carries
+ * `{ assets, index, zoomLevel, particle }`.
+ */
