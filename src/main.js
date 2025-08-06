@@ -57,3 +57,42 @@ export function handleMouseWheel(runtime, delta, nowMillis) {
 
   return false;
 }
+
+/**
+ * Build the graphics adapter consumed by `drawScene`. Reads the p5 globals
+ * lazily so it always reflects the current frame state.
+ */
+export function createGraphicsAdapter(target = globalThis) {
+  const dimension = (value, fallback) => {
+    const numeric = Number(value);
+    return Number.isFinite(numeric) && numeric > 0 ? numeric : fallback;
+  };
+
+  return {
+    get width() {
+      return dimension(target.width, CANVAS.width);
+    },
+    get height() {
+      return dimension(target.height, CANVAS.height);
+    },
+    get mouseX() {
+      return Number.isFinite(target.mouseX) ? target.mouseX : CANVAS.width / 2;
+    },
+    get mouseY() {
+      return Number.isFinite(target.mouseY) ? target.mouseY : CANVAS.height / 2;
+    },
+    millis: () => (typeof target.millis === 'function' ? target.millis() : 0),
+    background: (...args) => target.background(...args),
+    image: (...args) => target.image(...args),
+    tint: (...args) => target.tint(...args),
+    noTint: () => target.noTint(),
+  };
+}
+
+/**
+ * Register the p5 global-mode lifecycle hooks on `target` (the browser window).
+ *
+ * @param {object} target  object that exposes the p5 global functions
+ * @param {{ logger?: Console }} [options]
+ * @returns {ReturnType<typeof createRuntime>}
+ */
