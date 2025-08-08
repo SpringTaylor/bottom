@@ -96,3 +96,56 @@ export function createGraphicsAdapter(target = globalThis) {
  * @param {{ logger?: Console }} [options]
  * @returns {ReturnType<typeof createRuntime>}
  */
+export function installSketch(target = globalThis, options = {}) {
+  const logger = options.logger || console;
+  const runtime = createRuntime();
+  const graphics = createGraphicsAdapter(target);
+
+  target.preload = function preload() {
+    runtime.assets = loadAssets(
+      (filename, successCallback, failureCallback) =>
+        target.loadImage(filename, successCallback, failureCallback),
+      { logger },
+    );
+
+    if (runtime.assets.errors.length > 0) {
+      logger.warn(
+        `[sketch] ${runtime.assets.errors.length} image(s) failed to load; missing layers will be skipped.`,
+      );
+    }
+  };
+
+  target.setup = function setup() {
+    target.createCanvas(CANVAS.width, CANVAS.height);
+    if (typeof target.imageMode === 'function' && target.CENTER !== undefined) {
+      target.imageMode(target.CENTER);
+    }
+    runtime.particle = createParticle(() => target.random(), CANVAS);
+  };
+
+  target.draw = function draw() {
+    drawScene(graphics, runtime);
+  };
+
+  target.mouseWheel = function mouseWheel(event) {
+    return handleMouseWheel(
+      runtime,
+      event ? event.delta : undefined,
+      target.millis(),
+    );
+  };
+
+  return runtime;
+}
+
+/**
+ * Bootstrap entry used by sketch.js. Fails gracefully when p5.js has not been
+ * loaded (for example when the script is imported in a non-browser context).
+ */
+export function bootSketch(target = globalThis) {
+  if (!target || typeof target.loadImage !== 'function') {
+    console.error('[sketch] p5.js is not available; aborting sketch bootstrap.');
+    return null;
+  }
+  return installSketch(target);
+}
