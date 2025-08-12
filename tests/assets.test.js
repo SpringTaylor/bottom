@@ -71,3 +71,50 @@ test('a loader returning no image records an error and nulls only that layer', (
   assert.ok(assets.scenes[0].background);
   assert.ok(assets.bottom);
 });
+
+test('a loader failure callback is captured once with its original message', () => {
+  const { loadImage } = createLoader();
+  const assets = loadAssets((filename, success, failure) => {
+    if (filename === '4.3.png') {
+      failure(new Error('404 not found'));
+      return null;
+    }
+    return loadImage(filename, success, failure);
+  });
+
+  assert.equal(assets.errors.length, 1);
+  assert.deepEqual(assets.errors[0], {
+    filename: '4.3.png',
+    message: '404 not found',
+  });
+  assert.equal(assets.scenes[2].foreground, null);
+  assert.ok(assets.scenes[2].background);
+});
+
+test('a throwing loader is caught and never breaks remaining loads', () => {
+  const { loadImage } = createLoader();
+  const assets = loadAssets((filename, success, failure) => {
+    if (filename === '4.4z.png') throw new Error('decode failed');
+    return loadImage(filename, success, failure);
+  });
+
+  assert.equal(assets.errors.length, 1);
+  assert.equal(assets.errors[0].filename, '4.4z.png');
+  assert.equal(assets.errors[0].message, 'decode failed');
+  assert.equal(assets.scenes[3].overlay, null);
+  assert.ok(assets.scenes[3].foreground);
+  assert.ok(assets.top);
+});
+
+test('missing loadImage hook degrades gracefully', () => {
+  const assets = loadAssets(null);
+
+  assert.equal(assets.errors.length, 1);
+  assert.equal(assets.errors[0].filename, '<loader>');
+  for (const scene of assets.scenes) {
+    assert.equal(scene.foreground, null);
+  }
+  assert.equal(assets.particle, null);
+  assert.equal(assets.top, null);
+  assert.equal(assets.bottom, null);
+});
