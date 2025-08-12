@@ -36,3 +36,38 @@ test('createEmptyAssets preallocates one null layer set per scene', () => {
   assert.equal(assets.bottom, null);
   assert.deepEqual(assets.errors, []);
 });
+
+test('loadAssets requests every image exactly once in scene order', () => {
+  const { requested, loadImage } = createLoader();
+  const assets = loadAssets(loadImage);
+
+  assert.deepEqual(assets.errors, []);
+  assert.deepEqual([...requested].sort(), [...getAllAssetFilenames()].sort());
+  assert.equal(requested.length, new Set(requested).size);
+
+  for (const scene of assets.scenes) {
+    assert.ok(scene.foreground);
+    assert.ok(scene.background);
+    assert.ok(scene.overlay);
+    assert.ok(scene.follow);
+  }
+  assert.ok(assets.particle);
+  assert.ok(assets.top);
+  assert.ok(assets.bottom);
+});
+
+test('a loader returning no image records an error and nulls only that layer', () => {
+  const { loadImage } = createLoader();
+  const assets = loadAssets((filename, success, failure) =>
+    filename === '4.21.png' ? null : loadImage(filename, success, failure),
+  );
+
+  assert.equal(assets.errors.length, 1);
+  assert.equal(assets.errors[0].filename, '4.21.png');
+  assert.match(assets.errors[0].message, /no image/i);
+
+  assert.equal(assets.scenes[1].background, null);
+  assert.ok(assets.scenes[1].foreground);
+  assert.ok(assets.scenes[0].background);
+  assert.ok(assets.bottom);
+});
