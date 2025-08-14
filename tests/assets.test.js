@@ -144,3 +144,50 @@ test('logger and onError options are notified about failures', () => {
   assert.equal(failingWithCallback.errors.length, 1);
   assert.deepEqual(errors[errors.length - 1][0], '4z.png');
 });
+
+test('getSceneCount and normalizeIndex handle missing or invalid input', () => {
+  assert.equal(getSceneCount(null), 0);
+  assert.equal(getSceneCount({}), 0);
+  assert.equal(getSceneCount({ scenes: [] }), 0);
+  assert.equal(getSceneCount(createEmptyAssets()), 4);
+
+  assert.equal(normalizeIndex(0, 4), 0);
+  assert.equal(normalizeIndex(3, 4), 3);
+  assert.equal(normalizeIndex(4, 4), 0);
+  assert.equal(normalizeIndex(9, 4), 1);
+  assert.equal(normalizeIndex(-1, 4), 3);
+  assert.equal(normalizeIndex(-6, 4), 2);
+  assert.equal(normalizeIndex(1.9, 4), 1);
+  assert.equal(normalizeIndex(Number.NaN, 4), 0);
+  assert.equal(normalizeIndex(2, 0), 0);
+  assert.equal(normalizeIndex(2, Number.NaN), 0);
+});
+
+test('getSceneAsset wraps indexes and tolerates empty assets', () => {
+  const assets = createEmptyAssets();
+  const scene = assets.scenes[0];
+
+  assert.equal(getSceneAsset(assets, 0), scene);
+  assert.equal(getSceneAsset(assets, -1), assets.scenes[3]);
+  assert.equal(getSceneAsset(assets, 4), scene);
+  assert.equal(getSceneAsset(assets, -5), assets.scenes[3]);
+  assert.equal(getSceneAsset(null, 0), null);
+  assert.equal(getSceneAsset({ scenes: [] }, 0), null);
+});
+
+test('getImageSize clamps missing or invalid dimensions to zero', () => {
+  assert.deepEqual(getImageSize({ width: 10, height: 20 }), {
+    width: 10,
+    height: 20,
+  });
+  assert.deepEqual(getImageSize(null), { width: 0, height: 0 });
+  assert.deepEqual(getImageSize(undefined), { width: 0, height: 0 });
+  assert.deepEqual(getImageSize({ width: -5, height: 8 }), {
+    width: 0,
+    height: 8,
+  });
+  assert.deepEqual(getImageSize({ width: 'wide', height: Number.NaN }), {
+    width: 0,
+    height: 0,
+  });
+});
