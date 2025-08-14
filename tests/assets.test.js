@@ -118,3 +118,29 @@ test('missing loadImage hook degrades gracefully', () => {
   assert.equal(assets.top, null);
   assert.equal(assets.bottom, null);
 });
+
+test('logger and onError options are notified about failures', () => {
+  const warnings = [];
+  const errors = [];
+  const logger = { warn: (message) => warnings.push(message) };
+
+  const assets = loadAssets(
+    (filename) => (filename === 'b.png' ? null : { width: 10, height: 10 }),
+    { logger },
+  );
+  assert.equal(assets.errors.length, 1);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /b\.png/);
+
+  const assetsWithCallback = loadAssets(() => null, {
+    onError: (filename, error) => errors.push([filename, error]),
+  });
+  assert.equal(errors.length, assetsWithCallback.errors.length);
+
+  const failingWithCallback = loadAssets(
+    (filename) => (filename === '4z.png' ? null : { width: 10, height: 10 }),
+    { onError: (filename) => errors.push([filename, null]), logger },
+  );
+  assert.equal(failingWithCallback.errors.length, 1);
+  assert.deepEqual(errors[errors.length - 1][0], '4z.png');
+});
