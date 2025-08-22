@@ -62,3 +62,73 @@ function createFakeP5() {
 
   return target;
 }
+
+function createWheelRuntime() {
+  return createRuntime(createEmptyAssets());
+}
+
+test('createRuntime starts from a clean, usable state', () => {
+  const runtime = createRuntime();
+
+  assert.equal(getSceneCount(runtime.assets), 4);
+  assert.equal(runtime.index, 0);
+  assert.equal(runtime.zoomLevel, ZOOM.initial);
+  assert.equal(runtime.lastScrollTime, Number.NEGATIVE_INFINITY);
+  assert.equal(runtime.particle, null);
+});
+
+test('clampZoom keeps zoom levels inside the configured range', () => {
+  assert.equal(clampZoom(ZOOM.initial), ZOOM.initial);
+  assert.equal(clampZoom(ZOOM.max), ZOOM.max);
+  assert.equal(clampZoom(1.5), 1.5);
+  assert.equal(clampZoom(0), ZOOM.initial);
+  assert.equal(clampZoom(-4), ZOOM.initial);
+  assert.equal(clampZoom(99), ZOOM.max);
+  assert.equal(clampZoom(Number.NaN), ZOOM.initial);
+});
+
+test('scrolling forward zooms in by one step and throttles eagerly', () => {
+  const runtime = createWheelRuntime();
+
+  assert.equal(handleMouseWheel(runtime, 1, 1000), false);
+  assert.equal(runtime.zoomLevel, ZOOM.initial + ZOOM.step);
+  assert.equal(runtime.index, 0);
+  assert.equal(runtime.lastScrollTime, 1000);
+
+  handleMouseWheel(runtime, 1, 1000 + SCROLL_THROTTLE_MS - 1);
+  assert.equal(runtime.zoomLevel, ZOOM.initial + ZOOM.step);
+
+  handleMouseWheel(runtime, 1, 1000 + SCROLL_THROTTLE_MS);
+  assert.equal(runtime.zoomLevel, ZOOM.initial + ZOOM.step + ZOOM.step);
+});
+
+test('scrolling forward past maxZoom advances scene and resets zoom', () => {
+  const runtime = createWheelRuntime();
+  runtime.zoomLevel = ZOOM.max - ZOOM.step / 2;
+
+  handleMouseWheel(runtime, 1, 1000);
+  assert.equal(runtime.index, 1);
+  assert.equal(runtime.zoomLevel, ZOOM.initial);
+
+  runtime.index = 3;
+  runtime.zoomLevel = ZOOM.max - 0.001;
+  handleMouseWheel(runtime, 1, 2000);
+  assert.equal(runtime.index, 0);
+  assert.equal(runtime.zoomLevel, ZOOM.initial);
+});
+
+test('scrolling backward at initialZoom rewinds scene and clamps at maxZoom', () => {
+  const runtime = createWheelRuntime();
+  runtime.index = 2;
+  runtime.zoomLevel = ZOOM.initial;
+
+  handleMouseWheel(runtime, -1, 1000);
+  assert.equal(runtime.index, 1);
+  assert.equal(runtime.zoomLevel, ZOOM.max);
+
+  runtime.index = 0;
+  runtime.zoomLevel = ZOOM.initial;
+  handleMouseWheel(runtime, -1, 2000);
+  assert.equal(runtime.index, 3);
+  assert.equal(runtime.zoomLevel, ZOOM.max);
+});
