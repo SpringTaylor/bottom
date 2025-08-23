@@ -132,3 +132,58 @@ test('scrolling backward at initialZoom rewinds scene and clamps at maxZoom', ()
   assert.equal(runtime.index, 3);
   assert.equal(runtime.zoomLevel, ZOOM.max);
 });
+
+test('scrolling backward from the first zoom step wraps to the previous scene', () => {
+  const runtime = createWheelRuntime();
+  runtime.zoomLevel = ZOOM.initial + ZOOM.step;
+
+  handleMouseWheel(runtime, -1, 1000);
+  assert.equal(runtime.index, 3);
+  assert.equal(runtime.zoomLevel, ZOOM.max);
+
+  const midScene = createWheelRuntime();
+  midScene.zoomLevel = 0.3;
+  handleMouseWheel(midScene, -1, 1000);
+  assert.equal(midScene.index, 0);
+  assert.ok(midScene.zoomLevel < 0.3);
+  assert.ok(midScene.zoomLevel >= ZOOM.initial);
+});
+
+test('full forward cycle wraps back to the first scene', () => {
+  const runtime = createWheelRuntime();
+  let sceneChanges = 0;
+
+  for (let step = 0; step < 200 && sceneChanges < 4; step += 1) {
+    const before = runtime.index;
+    handleMouseWheel(runtime, 1, step * 200);
+    if (runtime.index !== before) sceneChanges += 1;
+    assert.ok(runtime.zoomLevel >= ZOOM.initial);
+    assert.ok(runtime.zoomLevel <= ZOOM.max);
+  }
+
+  assert.equal(sceneChanges, 4);
+  assert.equal(runtime.index, 0);
+});
+
+test('invalid wheel input is ignored without mutating state', () => {
+  const runtime = createWheelRuntime();
+
+  assert.equal(handleMouseWheel(null, 1, 1000), false);
+
+  handleMouseWheel(runtime, 0, 1000);
+  assert.equal(runtime.zoomLevel, ZOOM.initial);
+  assert.equal(runtime.lastScrollTime, Number.NEGATIVE_INFINITY);
+
+  handleMouseWheel(runtime, Number.NaN, 1000);
+  handleMouseWheel(runtime, Infinity, 1000);
+  handleMouseWheel(runtime, 1, Number.NaN);
+  handleMouseWheel(runtime, 1, undefined);
+  assert.equal(runtime.zoomLevel, ZOOM.initial);
+  assert.equal(runtime.index, 0);
+  assert.equal(runtime.lastScrollTime, Number.NEGATIVE_INFINITY);
+
+  const empty = createRuntime({ scenes: [] });
+  handleMouseWheel(empty, 1, 1000);
+  assert.equal(empty.zoomLevel, ZOOM.initial);
+  assert.equal(empty.index, 0);
+});
