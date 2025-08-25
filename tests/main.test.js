@@ -232,3 +232,89 @@ test('createGraphicsAdapter reads p5 globals lazily and falls back safely', () =
   assert.equal(fallback.mouseY, CANVAS.height / 2);
   assert.equal(fallback.millis(), 0);
 });
+
+test('installSketch wires preload, setup, draw and mouseWheel hooks', () => {
+  const target = createFakeP5();
+  const runtime = installSketch(target, { logger: silentLogger });
+
+  assert.equal(typeof target.preload, 'function');
+  assert.equal(typeof target.setup, 'function');
+  assert.equal(typeof target.draw, 'function');
+  assert.equal(typeof target.mouseWheel, 'function');
+
+  target.preload();
+  assert.equal(runtime.assets.errors.length, 0);
+  assert.equal(runtime.assets.scenes.length, 4);
+  assert.ok(runtime.assets.particle);
+  assert.ok(runtime.assets.top);
+  assert.ok(runtime.assets.bottom);
+
+  target.setup();
+  assert.deepEqual(
+    target.calls.find(([name]) => name === 'createCanvas'),
+    ['createCanvas', CANVAS.width, CANVAS.height],
+  );
+  assert.deepEqual(
+    target.calls.find(([name]) => name === 'imageMode'),
+    ['imageMode', 'center'],
+  );
+
+  assert.ok(runtime.particle);
+  assert.equal(runtime.particle.x, 960);
+  assert.equal(runtime.particle.y, 540);
+  assert.equal(runtime.particle.velocityX, (PARTICLE.minVelocity + PARTICLE.maxVelocity) / 2);
+  assert.equal(runtime.particle.velocityY, (PARTICLE.minVelocity + PARTICLE.maxVelocity) / 2);
+
+  const drawStart = target.calls.length;
+  target.draw();
+  const drawCalls = target.calls.slice(drawStart);
+  assert.deepEqual(drawCalls[0], ['background', 255]);
+  assert.ok(drawCalls.some(([name, image]) => name === 'image' && image === '4b.png'));
+  assert.ok(drawCalls.some(([name, image]) => name === 'image' && image === '4z.png'));
+
+  target.setNow(1000);
+  assert.equal(target.mouseWheel({ delta: 1 }), false);
+  assert.equal(runtime.zoomLevel, ZOOM.initial + ZOOM.step);
+
+  target.setNow(1010);
+  target.mouseWheel({ delta: 1 });
+  assert.equal(runtime.zoomLevel, ZOOM.initial + ZOOM.step);
+
+  assert.equal(target.mouseWheel(null), false);
+  assert.equal(target.mouseWheel(undefined), false);
+});
+
+test('installSketch warns through the logger when assets fail to load', () => {
+  const warnings = [];
+  const target = createFakeP5();
+  target.loadImage = () => null;
+
+  const runtime = installSketch(target, {
+    logger: { warn: (message) => warnings.push(message) },
+  });
+  target.preload();
+
+  assert.ok(runtime.assets.errors.length > 0);
+  assert.equal(warnings.length, runtime.assets.errors.length + 1);
+  assert.match(warnings[warnings.length - 1], /failed to load/);
+
+  assert.doesNotThrow(() => target.setup());
+  assert.doesNotThrow(() => target.draw());
+});
+
+test('bootSketch aborts cleanly when p5 is unavailable', () => {
+  const originalError = console.error;
+  const errors = [];
+  console.error = (message) => errors.push(message);
+
+  try {
+    assert.equal(bootSketch({}), null);
+    assert.equal(bootSketch(null), null);
+    assert.equal(bootSketch(), null);
+  } finally {
+    console.error = originalError;
+  }
+
+  assert.equal(errors.length, 3);
+  assert.match(errors[0], /p5\.js is not available/);
+});
