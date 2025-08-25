@@ -187,3 +187,48 @@ test('invalid wheel input is ignored without mutating state', () => {
   assert.equal(empty.zoomLevel, ZOOM.initial);
   assert.equal(empty.index, 0);
 });
+
+test('createGraphicsAdapter reads p5 globals lazily and falls back safely', () => {
+  const calls = [];
+  const target = {
+    width: 800,
+    height: 600,
+    mouseX: 5,
+    mouseY: 6,
+    millis: () => 42,
+    background: (...args) => calls.push(['background', ...args]),
+    image: (...args) => calls.push(['image', ...args]),
+    tint: (...args) => calls.push(['tint', ...args]),
+    noTint: () => calls.push(['noTint']),
+  };
+
+  const graphics = createGraphicsAdapter(target);
+  assert.equal(graphics.width, 800);
+  assert.equal(graphics.height, 600);
+  assert.equal(graphics.mouseX, 5);
+  assert.equal(graphics.mouseY, 6);
+  assert.equal(graphics.millis(), 42);
+
+  target.width = 1024;
+  target.mouseX = 77;
+  assert.equal(graphics.width, 1024);
+  assert.equal(graphics.mouseX, 77);
+
+  graphics.background(255);
+  graphics.image('img', 1, 2, 3, 4);
+  graphics.tint(255, 10);
+  graphics.noTint();
+  assert.deepEqual(calls, [
+    ['background', 255],
+    ['image', 'img', 1, 2, 3, 4],
+    ['tint', 255, 10],
+    ['noTint'],
+  ]);
+
+  const fallback = createGraphicsAdapter({});
+  assert.equal(fallback.width, CANVAS.width);
+  assert.equal(fallback.height, CANVAS.height);
+  assert.equal(fallback.mouseX, CANVAS.width / 2);
+  assert.equal(fallback.mouseY, CANVAS.height / 2);
+  assert.equal(fallback.millis(), 0);
+});
