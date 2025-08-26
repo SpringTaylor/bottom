@@ -71,3 +71,77 @@ test('mapRange scales, clamps and survives invalid input', () => {
   assert.equal(mapRange(Number.NaN, -1, 1, 5, 10), 5);
   assert.equal(mapRange(0, 1, 1, 42, 99), 42);
 });
+
+test('pulsing helpers stay inside their configured ranges', () => {
+  assert.equal(computeParticleAlpha(0), PARTICLE.alpha);
+  assert.equal(computeParticleAlpha(12345), PARTICLE.alpha);
+  assert.equal(computeParticleAlpha(Number.NaN), PARTICLE.alpha);
+
+  assertClose(computeParticleScale(0), 1);
+  for (const millis of [0, 250, 500, 1000, 2500, 9999]) {
+    const scale = computeParticleScale(millis);
+    assert.ok(scale >= PARTICLE.scaleMin - 1e-9);
+    assert.ok(scale <= PARTICLE.scaleMax + 1e-9);
+  }
+  assert.equal(computeParticleScale(Number.NaN), computeParticleScale(0));
+
+  assertClose(computeBreathAlpha(0), 177.5);
+  for (const millis of [0, 300, 1200, 4000, 7777]) {
+    const alpha = computeBreathAlpha(millis);
+    assert.ok(alpha >= BREATH.minAlpha - 1e-9);
+    assert.ok(alpha <= BREATH.maxAlpha + 1e-9);
+  }
+});
+
+test('createParticle consumes the injected random source in order', () => {
+  const sequence = [0.25, 0.5, 0.75, 0.5];
+  let cursor = 0;
+  const random = () => sequence[cursor++];
+
+  const particle = createParticle(random, { width: 1920, height: 1080 });
+
+  assert.equal(cursor, 4);
+  assert.equal(particle.x, 480);
+  assert.equal(particle.y, 540);
+  assert.equal(particle.size, PARTICLE.baseScale);
+  assertClose(particle.velocityX, 3.5);
+  assertClose(particle.velocityY, 3);
+});
+
+test('createParticle tolerates a broken random source', () => {
+  const particle = createParticle(() => Number.NaN, CANVAS);
+  assert.deepEqual(particle, {
+    x: 0,
+    y: 0,
+    size: PARTICLE.baseScale,
+    velocityX: PARTICLE.minVelocity,
+    velocityY: PARTICLE.minVelocity,
+  });
+
+  const fallback = createParticle(undefined, CANVAS);
+  assert.ok(fallback.x >= 0 && fallback.x < CANVAS.width);
+  assert.ok(fallback.y >= 0 && fallback.y < CANVAS.height);
+  assert.ok(fallback.velocityX >= PARTICLE.minVelocity);
+  assert.ok(fallback.velocityX <= PARTICLE.maxVelocity);
+});
+
+test('getParticleBounds reflects the original bounce window', () => {
+  const bounds = getParticleBounds(CANVAS);
+  assert.equal(bounds.minX, 720);
+  assert.equal(bounds.maxX, 1200);
+  assert.equal(bounds.minY, 496.5);
+  assert.equal(bounds.maxY, 583.5);
+
+  const tiny = getParticleBounds({ width: 500, height: 400 });
+  assert.equal(tiny.minX, 250);
+  assert.equal(tiny.maxX, 250);
+  assert.equal(tiny.minY, 200);
+  assert.equal(tiny.maxY, 200);
+
+  assert.deepEqual(getParticleBounds(null), {
+    minX: 0,
+    maxX: 0,
+    minY: 0,
+    maxY: 0,
+  });
+});
