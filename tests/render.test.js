@@ -145,3 +145,60 @@ test('getParticleBounds reflects the original bounce window', () => {
     maxY: 0,
   });
 });
+
+test('stepParticle moves freely inside bounds', () => {
+  const particle = { x: 1000, y: 500, velocityX: 3, velocityY: 2 };
+  const result = stepParticle(particle, CANVAS);
+
+  assert.equal(result, particle);
+  assert.deepEqual(particle, { x: 1003, y: 502, velocityX: 3, velocityY: 2 });
+});
+
+test('stepParticle reflects velocity at each wall', () => {
+  const right = { x: 1199, y: 500, velocityX: 3, velocityY: 0 };
+  stepParticle(right, CANVAS);
+  assert.equal(right.x, 1198);
+  assert.equal(right.velocityX, -3);
+
+  const left = { x: 721, y: 500, velocityX: -3, velocityY: 0 };
+  stepParticle(left, CANVAS);
+  assert.equal(left.x, 722);
+  assert.equal(left.velocityX, 3);
+
+  const top = { x: 1000, y: 495.5, velocityX: 0, velocityY: -2 };
+  stepParticle(top, CANVAS);
+  assert.equal(top.y, 499.5);
+  assert.equal(top.velocityY, 2);
+
+  const bottom = { x: 1000, y: 583, velocityX: 0, velocityY: 2 };
+  stepParticle(bottom, CANVAS);
+  assert.equal(bottom.y, 582);
+  assert.equal(bottom.velocityY, -2);
+});
+
+test('stepParticle recovers particles spawned outside the bounds', () => {
+  const particle = { x: 100, y: 500, velocityX: 3, velocityY: 0 };
+  stepParticle(particle, CANVAS);
+  assert.ok(particle.x >= 720 && particle.x <= 1200);
+  assert.equal(Math.abs(particle.velocityX), 3);
+
+  for (let frame = 0; frame < 50; frame += 1) {
+    stepParticle(particle, CANVAS);
+    assert.ok(particle.x >= 720 && particle.x <= 1200);
+  }
+});
+
+test('stepParticle stays stable when the canvas is smaller than the particle', () => {
+  const canvas = { width: 500, height: 400 };
+  const particle = { x: 0, y: 0, velocityX: 3, velocityY: 3 };
+
+  stepParticle(particle, canvas);
+  assert.equal(particle.x, 250);
+  assert.equal(particle.y, 200);
+
+  for (let frame = 0; frame < 10; frame += 1) {
+    stepParticle(particle, canvas);
+    assert.equal(particle.x, 250);
+    assert.equal(particle.y, 200);
+  }
+});
