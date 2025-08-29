@@ -202,3 +202,70 @@ test('stepParticle stays stable when the canvas is smaller than the particle', (
     assert.equal(particle.y, 200);
   }
 });
+
+test('stepParticle ignores null or non-finite particles', () => {
+  assert.equal(stepParticle(null, CANVAS), null);
+
+  const broken = { x: Number.NaN, y: 10, velocityX: 1, velocityY: 1 };
+  assert.equal(stepParticle(broken, CANVAS), broken);
+  assert.ok(Number.isNaN(broken.x));
+
+  const missingVelocity = { x: 1000, y: 500 };
+  stepParticle(missingVelocity, CANVAS);
+  assert.deepEqual(missingVelocity, {
+    x: 1000,
+    y: 500,
+    velocityX: 0,
+    velocityY: 0,
+  });
+});
+
+test('drawScene renders every layer in the original order', () => {
+  const { graphics, calls } = createGraphics();
+  const particle = { x: 1000, y: 500, velocityX: 3, velocityY: 2 };
+  const frame = {
+    assets: createFullAssets(),
+    index: 0,
+    zoomLevel: 0.2,
+    particle,
+  };
+
+  drawScene(graphics, frame);
+
+  assert.deepEqual(roundNumbers(calls), [
+    ['background', 255],
+    ['image', 'bottom', 960, 540, 1920, 1080],
+    ['tint', 255, 200],
+    ['image', 'particle', 1003, 502, 1440, 993],
+    ['noTint'],
+    ['tint', 255, 177.5],
+    ['image', 'bg', 960, 540, 100, 50],
+    ['noTint'],
+    ['image', 'fg', 960, 540, 200, 100],
+    ['image', 'overlay', 960, 540, 1920, 1080],
+    ['image', 'follow', 100, 200, 300, 200],
+    ['image', 'top', 960, 540, 1920, 1080],
+  ]);
+  assert.deepEqual(particle, { x: 1003, y: 502, velocityX: 3, velocityY: 2 });
+});
+
+test('drawScene skips missing optional layers without throwing', () => {
+  const assets = createFullAssets();
+  assets.scenes[0] = {
+    foreground: img('fg', 1000, 500),
+    background: null,
+    overlay: null,
+    follow: null,
+  };
+  assets.particle = null;
+  assets.bottom = null;
+
+  const { graphics, calls } = createGraphics();
+  drawScene(graphics, { assets, index: 0, zoomLevel: 0.2, particle: null });
+
+  assert.deepEqual(roundNumbers(calls), [
+    ['background', 255],
+    ['image', 'fg', 960, 540, 200, 100],
+    ['image', 'top', 960, 540, 1920, 1080],
+  ]);
+});
