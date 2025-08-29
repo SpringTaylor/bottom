@@ -269,3 +269,79 @@ test('drawScene skips missing optional layers without throwing', () => {
     ['image', 'top', 960, 540, 1920, 1080],
   ]);
 });
+
+test('drawScene renders only the frame background when the scene is missing', () => {
+  const assets = createFullAssets();
+  assets.scenes[0].foreground = null;
+
+  const { graphics, calls } = createGraphics();
+  drawScene(graphics, { assets, index: 0, zoomLevel: 0.2, particle: null });
+
+  assert.deepEqual(calls, [
+    ['background', 255],
+    ['image', 'bottom', 960, 540, 1920, 1080],
+    ['image', 'top', 960, 540, 1920, 1080],
+  ]);
+});
+
+test('drawScene tolerates null frames, bad indexes and bad zoom values', () => {
+  const { graphics, calls } = createGraphics();
+
+  assert.doesNotThrow(() => drawScene(null, { assets: createFullAssets() }));
+  assert.doesNotThrow(() => drawScene(graphics, null));
+  assert.doesNotThrow(() =>
+    drawScene(graphics, { assets: null, index: 99, zoomLevel: Number.NaN }),
+  );
+  assert.doesNotThrow(() =>
+    drawScene(graphics, {
+      assets: createFullAssets(),
+      index: 99,
+      zoomLevel: 0,
+      particle: null,
+    }),
+  );
+
+  // index 99 wraps to scene 1, which has no images -> only frame layers drawn.
+  const fullFrameCalls = roundNumbers(calls).filter(
+    ([kind, name]) => kind === 'image' && (name === 'bottom' || name === 'top'),
+  );
+  assert.equal(fullFrameCalls.length, 2);
+});
+
+test('drawScene draws follow layer at the mouse position and clamps zero-size images', () => {
+  const assets = createFullAssets();
+  assets.top = img('top', 0, 0);
+
+  const { graphics, calls } = createGraphics({
+    mouseX: Number.NaN,
+    mouseY: 250,
+  });
+  drawScene(graphics, { assets, index: 0, zoomLevel: 1, particle: null });
+
+  const followCall = calls.find(
+    ([kind, name]) => kind === 'image' && name === 'follow',
+  );
+  assert.deepEqual(followCall, ['image', 'follow', 960, 250, 300, 200]);
+
+  const topCall = calls.find(([kind, name]) => kind === 'image' && name === 'top');
+  assert.equal(topCall, undefined);
+});
+
+test('drawScene works with a minimal graphics object', () => {
+  const calls = [];
+  const graphics = {
+    width: 1920,
+    height: 1080,
+    image: (image, ...args) => calls.push(['image', image.name, ...args]),
+  };
+
+  assert.doesNotThrow(() =>
+    drawScene(graphics, {
+      assets: createFullAssets(),
+      index: 0,
+      zoomLevel: 0.2,
+      particle: null,
+    }),
+  );
+  assert.equal(calls[0][1], 'bottom');
+});
