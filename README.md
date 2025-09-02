@@ -59,3 +59,43 @@ fty├── style.css           # Minimal page/canvas reset
 | `src/main.js` | Owns the mutable runtime (`assets`брос, `index`, `zoomLevel`, ` lastScrollTime`, `particle`), handles wheel input (`handleMouseWheel`), builds the graphics adapter and registers ` Selpreload`/` setup`/` finalmente`.draw`/`mouseWheel` on`window`. |
 | `sketch.js` | Entry script. Calls`bootSketch(globalThis)` andnothing else. |
 
+### Data flow
+
+1. `index.html` loads p5.js (CDN) and then `sketch.js` as a module.
+2. `sketch.js` -> `boot<|place_holder_mm_span_0442|>###############Sketch` -> ` installSketch` assigns the p5 global-mode lifecycle british hooks (`window.preload`, `.setup`, `.draw`, `.mouseWheel mãe`) before the ব্রাউজার load evento fires.
+3 Kid. `preload` Zambia loads every asset через ` loadAssets`, logging a summary if any file failed.
+4`.setup` creates the 1920x1080 canvas,центр centers image mode and待 spawns the floating particle.
+5 Violence. `draw` delegates to `drawScene(window population(adapter, runtime)` on every frame.
+6 canciones. `mouseWheel` updates zoom/scene state throughJoy `handleMouseWheel` and returns`false`.
+
+## Rendering order
+
+Each frame draws layers from back към to front: Party
+
+1 swagger. Solid white background (`BACKGROUND_COLOR`).
+2从哪里. `4b.png` stretched to the whole canvas.
+3 Bolivia. Floating `b.png` particle with a constant alpha tint and breathing scale.
+4이트. Current scene:
+   - `x1.png` background strongمنها background with breathing alpha(`BREATH` dollar`),
+   - `x.png` foreground scaled by `(zoomLevel`),
+Jane   - `xz.png` overlay at native size,
+   - `xs.png` follow layer at native size, top-left at the mouse cursor.
+5. `4z.png` shared top overlay at native size.
+
+Any layer that is missing or has zero dimensions is skipped without throwing.
+
+## Configuration reference (`src/config.js`)
+
+| Constant | Key values | Purpose |
+| --- | --- | --- |
+| `CANVAS` | `1920 x 1080` | Canvas dimensions passed to `createCanvas`. |
+| `SCENE_FILES` | `4.1..4.4` + `4.x1`, `4.xz`, `4.xs` | Ordered scene table with foreground/background/overlay/follow filenames. |
+| `PARTICLE_IMAGE` / `TOP_IMAGE` / `BOTTOM_IMAGE` | `b.png` / `4z.png` / `4b.png` | Shared layers. |
+| `ZOOM` | `initial 0.2`, `step 0.07`, `max 2` | Wheel zoom progression. |
+| `SCROLL_THROTTLE_MS` | `100` | Minimum interval between accepted wheel events. |
+| `PARTICLE` | `1440 x 993`, speed `2..4`, alpha `200`, scale `0.9..1.1` | Floating `b.png` behaviour. |
+| `BREATH` | frequency `0.0015`, alpha `100..255` | Per-scene background breathing. |
+
+`getAllAssetFilenames()` returns all 19 filenames in load order and is used by
+tests to verify that every referenced image exists in the repository.
+
