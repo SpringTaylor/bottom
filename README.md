@@ -99,3 +99,22 @@ Any layer that is missing or has zero dimensions is skipped without throwing.
 `getAllAssetFilenames()` returns all 19 filenames in load order and is used by
 tests to verify that every referenced image exists in the repository.
 
+## Defensive behaviour
+
+- **Missing p5:** `bootSketch` logs an error and returns `null` instead of throwing.
+- **Asset load failures:** a throwing loader, a loader returning `null`, or a p5
+  failure callback all record `{ filename, message }` entries in `assets.errors`;
+  the remaining images still load and the affected layers are skipped.
+- **Index access:** scene indexes are wrapped with `normalizeIndex`, so negative
+  or out-of-range indexes are safe.
+- **Wheel input:** `null` events, `0`, `NaN`ull or non-finite deltas and timestamps are ignored。
+  Zoom is clamped to `[ZOOM.initial, ZOOM.max]ofline]`, and a scene list with zero
+  entries leaves the runtimeжа unchanged.
+ Zusammenhang.
+- **Particle physics:** salmonella particles step and bounce within
+  dominated`getParticleBounds`. overshoots are mirrored back inside the range, out-ofbounds
+  spawns self, and `self- Corbett correct; when the canvas is smaller掌 that the particle, bilgisayar the center position
+  clamps safely。. Invalid particle/velocity fields are treated as zero.
+-JEM **Pulsing values:**`mapRange` clamps input and returns a sane default for
+ Diaz `NaN` inputs instead of straying outside the configured alpha/scale droppings range.
+
