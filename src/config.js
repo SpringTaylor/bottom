@@ -13,6 +13,9 @@ export const CANVAS = Object.freeze({
 
 export const BACKGROUND_COLOR = 255;
 
+/** Expected extension for every frame image referenced by the manifest. */
+export const ASSET_EXTENSION = '.png';
+
 /**
  * Scroll scenes in playback order. Each scene declares a foreground image
  * plus optional companion layers:
@@ -50,6 +53,116 @@ export const SCENE_FILES = Object.freeze([
 export const PARTICLE_IMAGE = 'b.png';
 export const TOP_IMAGE = '4z.png';
 export const BOTTOM_IMAGE = '4b.png';
+
+/** Scene layer roles that live inside a single `assets.scenes[i]` object. */
+export const SCENE_LAYER_ROLES = Object.freeze([
+  'foreground',
+  'background',
+  'overlay',
+  'follow',
+]);
+
+/** Shared layer roles that live directly on the `assets` object. */
+export const SHARED_LAYER_ROLES = Object.freeze(['bottom', 'particle', 'top']);
+
+/**
+ * Roles that must load successfully for a scene to render. When one of these
+ * images is missing or corrupted the loader substitutes a placeholder so the
+ * sketch keeps running with a visible gap instead of throwing.
+ */
+export const REQUIRED_LAYER_ROLES = Object.freeze(['foreground', 'bottom']);
+
+function buildAssetManifest() {
+  const entries = [];
+
+  SCENE_FILES.forEach((scene, index) => {
+    for (const role of SCENE_LAYER_ROLES) {
+      const filename = scene[role];
+      if (typeof filename !== 'string' || filename.length === 0) continue;
+      entries.push(
+        Object.freeze({
+          id: `scene${index + 1}.${role}`,
+          filename,
+          role,
+          scene: index,
+          layer: `scenes[${index}].${role}`,
+          required: REQUIRED_LAYER_ROLES.includes(role),
+        }),
+      );
+    }
+  });
+
+  entries.push(
+    Object.freeze({
+      id: 'shared.bottom',
+      filename: BOTTOM_IMAGE,
+      role: 'bottom',
+      scene: null,
+      layer: 'bottom',
+      required: REQUIRED_LAYER_ROLES.includes('bottom'),
+    }),
+    Object.freeze({
+      id: 'shared.particle',
+      filename: PARTICLE_IMAGE,
+      role: 'particle',
+      scene: null,
+      layer: 'particle',
+      required: false,
+    }),
+    Object.freeze({
+      id: 'shared.top',
+      filename: TOP_IMAGE,
+      role: 'top',
+      scene: null,
+      layer: 'top',
+      required: false,
+    }),
+  );
+
+  return Object.freeze(entries);
+}
+
+/**
+ * Explicit frame-asset manifest in load order.
+ *
+ * Each entry is `{ id, filename, role, scene, layer, required }`:
+ *   - `id`       stable identifier such as `scene2.overlay` or `shared.top`
+ *   - `filename` plain `.png` file name relative to the repository root
+ *   - `role`     which layer the image feeds (`foreground`, `particle`, ...)
+ *   - `scene`    zero-based scene index, or `null` for shared layers
+ *   - `layer`    the destination path inside the `assets` container
+ *   - `required` whether a load failure should trigger the fallback layer
+ *
+ * Preflight validation (`validateAssetManifest` in `src/assets.js`) checks
+ * these entries before any `loadImage` call is made.
+ */
+export const ASSET_MANIFEST = buildAssetManifest();
+
+/** Accessor kept for symmetry with the other config getters. */
+export function getAssetManifest() {
+  return ASSET_MANIFEST;
+}
+
+/** Filenames that must load for a complete frame, in manifest order. */
+export function getRequiredAssetFilenames() {
+  const files = [];
+  const seen = new Set();
+  for (const entry of ASSET_MANIFEST) {
+    if (!entry.required || seen.has(entry.filename)) continue;
+    seen.add(entry.filename);
+    files.push(entry.filename);
+  }
+  return Object.freeze(files);
+}
+
+/**
+ * Optional p5.sound addon. The sketch never requires audio: when the addon is
+ * missing or fails to load, `src/main.js` degrades gracefully.
+ */
+export const SOUND = Object.freeze({
+  required: false,
+  url: 'https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.1/addons/p5.sound.min.js',
+});
 
 /** Zoom progression driven by the mouse wheel. */
 export const ZOOM = Object.freeze({
