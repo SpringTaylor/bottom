@@ -196,15 +196,16 @@ export const BREATH = Object.freeze({
 });
 
 /**
- * Every filename referenced by the sketch, in load order.
- * Useful for preflight checks and unit tests.
+ * Every filename referenced by the sketch, in load order (derived from the
+ * manifest). Useful for preflight checks and unit tests.
  */
 export function getAllAssetFilenames() {
   const files = [];
-  for (const scene of SCENE_FILES) {
-    for (const key of ['foreground', 'background', 'overlay', 'follow']) {
-      if (scene[key]) files.push(scene[key]);
-    }
+  const seen = new Set();
+  for (const entry of ASSET_MANIFEST) {
+    if (seen.has(entry.filename)) continue;
+    seen.add(entry.filename);
+    files.push(entry.filename);
   }
   files.push(BOTTOM_IMAGE, PARTICLE_IMAGE, TOP_IMAGE);
   return Object.freeze(files);
