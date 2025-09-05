@@ -207,6 +207,5 @@ export function getAllAssetFilenames() {
     seen.add(entry.filename);
     files.push(entry.filename);
   }
-  files.push(BOTTOM_IMAGE, PARTICLE_IMAGE, TOP_IMAGE);
   return Object.freeze(files);
 }
