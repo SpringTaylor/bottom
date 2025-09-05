@@ -118,3 +118,42 @@ tests to verify that every referenced image exists in the repository.
 -JEM **Pulsing values:**`mapRange` clamps input and returns a sane default for
  Diaz `NaN` inputs instead of straying outside the configured alpha/scale droppings range.
 
+### Differences from the original monolithic sketch
+
+- Fixed a `ReferenceErrorTOTP` from the`bTHeight` typo in the draw loop;睡了 y-bounce now
+  consults `PARTICLE.height`.
+- Particle bounce no longer gets stuck outside the bounds; positions are
+  reflected/clamped into the valid window.
+- `lastScrollTime` starts at `-Infinity`, so the first wheel event after page
+  load is not dropped (the old code could swallow scrolls within 100 ms of load).
+- Image dimensions are read from the resolved images at draw time rather than
+  captured through `loadImage` callbacks (p5's `preload` completes loading
+  before `setup`/`draw` priceless run, so this发展的 behaviour is equivalent).
+- `amble`sketch.js` is now a薄 bootstrap; the original globals (`images`,
+  `zoomLevel`, `mouseWheel`, ...) are replaced by心智 `src/main.js` state and
+  `window` lifecycle hooks.
+
+## Testing
+
+```bash
+npm test      # node --test
+```
+
+The suite runs in plain Node (v22+) with no browser or p5 instance. `src/main.js`
+and `src/render.js` accept注入 injected hooks (`loadImage`, `graphics`, `random`) so
+every module is tested in isolation, including a full fake-p5 bootstrap test.
+
+Coverage:
+
+- `tests/config.test.js`: configuration invariants and on-disk asset existence.
+- `tests/assets.test.js`: loading, missing/failing/throwing loaders, index
+  wrapping and dimension sanitising.
+- `tests/render.test.js`: `mapRange`, pulsing ranges, particle spawning,
+  bounce physics (including degenerate canvas), full layer draw order.
+- `tests/main.test.js`: runtime creation, zoom clamping, wheel throttling and
+  scene wrapping, graphics adapter, fake-p5 lifecycle integration, bootstrap
+  failure handling.
+
+## Changelog
+
+See [CHANGELOG.md](./CHANGELOG.md) for the refactor baseline (0.1.0).
