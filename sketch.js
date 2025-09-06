@@ -6,7 +6,7 @@
  *   - src/errors.js  coded error types and formatting helpers
  *   - src/assets.js  manifest validation, image loading, fallback layers
  *   - src/render.js  frame rendering, pulsing helpers, particle motion
- *   - src/main.js    p5 lifecycle hooks and mouse-wheel interaction
+ *   - src/main.js    p5 lifecycle hooks, optional sound guard, wheel input
  *
  * This file only boots the sketch, so index.html keeps a single entry script.
  */
