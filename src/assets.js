@@ -2,10 +2,14 @@ import {
   ASSET_EXTENSION,
   ASSET_MANIFEST,
   SCENE_FILES,
-  PARTICLE_IMAGE,
-  TOP_IMAGE,
-  BOTTOM_IMAGE,
+  SCENE_LAYER_ROLES,
+  SHARED_LAYER_ROLES,
 } from './config.js';
+import {
+  AssetManifestError,
+  ERROR_CODES,
+  getErrorMessage,
+} from './errors.js';
 
 /**
  * Create the mutable asset container before any image has finished loading.
