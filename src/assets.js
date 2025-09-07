@@ -27,12 +27,69 @@ export function createEmptyAssets() {
     top: null,
     bottom: null,
     errors: [],
+    fallbacks: [],
+    manifestIssues: [],
   };
 }
 
-function recordFailure(assets, reported, filename, error, options) {
-  if (reported.has(filename)) return;
-  reported.add(filename);
+/**
+ * Zero-sized stand-in returned when a required layer cannot be loaded.
+ * The renderer skips images with no valid dimensions, so a placeholder keeps
+ * `assets.scenes[i].foreground` referentially stable without drawing anything.
+ */
+export function createFallbackImage(filename, reason = 'fallback') {
+  return {
+    filename: typeof filename === 'string' ? filename : '',
+    width: 0,
+    height: 0,
+    fallback: true,
+    reason: typeof reason === 'string' && reason.length > 0 ? reason : 'fallback',
+  };
+}
+
+/**
+ * Validate the frame-asset manifest before any image is requested.
+ *
+ * Invalid entries (non-objects, empty names, path traversal, wrong extension,
+ * duplicates) are reported as issues and excluded from loading; valid entries
+ * are returned in their frozen, normalised form.
+ *
+ * @param {ReadonlyArray<object>} [manifest]
+ * @returns {{ entries: ReadonlyArray<object>, issues: ReadonlyArray<object>, valid: boolean }}
+ */
+export function validateAssetManifest(manifest = ASSET_MANIFEST) {
+  const issues = [];
+  const entries = [];
+
+  if (!Array.isArray(manifest) || manifest.length === 0) {
+    const message = 'asset manifest must be a non-empty array';
+    issues.push(
+      Object.freeze({
+        index: -1,
+        id: '<manifest>',
+        filename: null,
+        message,
+        error: new AssetManifestError(message),
+      }),
+    );
+    return { entries: Object.freeze(entries), issues: Object.freeze(issues), valid: false };
+  }
+
+  const seen = new Set();
+
+  manifest.forEach((raw, index) => {
+    const entry = raw && typeof raw === 'object' ? raw : null;
+    const id =
+      entry && typeof entry.id === 'string' && entry.id.length > 0
+        ? entry.id
+        : `entry[${index}]`;
+
+    const reject = (message, filename = null) => {
+      const error = new AssetManifestError(message, {
+        details: { index, id, filename },
+      });
+      issues.push(Object.freeze({ index, id, filename, message, error }));
+    };
 
   const message =
     error instanceof Error ? error.message : String(error ?? 'unknown error');
