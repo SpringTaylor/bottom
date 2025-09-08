@@ -91,12 +91,92 @@ export function validateAssetManifest(manifest = ASSET_MANIFEST) {
       issues.push(Object.freeze({ index, id, filename, message, error }));
     };
 
-  const message =
-    error instanceof Error ? error.message : String(error ?? 'unknown error');
-  assets.errors.push({ filename, message });
+    if (!entry) {
+      reject('manifest entry must be an object');
+      return;
+    }
+
+    const filename =
+      typeof entry.filename === 'string' ? entry.filename.trim() : '';
+
+    if (filename.length === 0) {
+      reject(`manifest entry "${id}" has no filename`);
+      return;
+    }
+    if (
+      filename.includes('/') ||
+      filename.includes('\\') ||
+      filename.includes('..')
+    ) {
+      reject(`manifest filename "${filename}" must be a plain file name`, filename);
+      return;
+    }
+    if (!filename.toLowerCase().endsWith(ASSET_EXTENSION)) {
+      reject(
+        `manifest filename "${filename}" must end with ${ASSET_EXTENSION}`,
+        filename,
+      );
+      return;
+    }
+    if (seen.has(filename)) {
+      reject(`duplicate manifest filename "${filename}"`, filename);
+      return;
+    }
+
+    seen.add(filename);
+    entries.push(
+      Object.freeze({
+        id,
+        filename,
+        role:
+          typeof entry.role === 'string' && entry.role.length > 0
+            ? entry.role
+            : 'unknown',
+        scene: Number.isInteger(entry.scene) ? entry.scene : null,
+        layer: typeof entry.layer === 'string' && entry.layer ? entry.layer : null,
+        required: Boolean(entry.required),
+      }),
+    );
+  });
+
+  return {
+    entries: Object.freeze(entries),
+    issues: Object.freeze(issues),
+    valid: issues.length === 0,
+  };
+}
+
+function recordFailure(assets, reported, info, error, options) {
+  const filename =
+    typeof info.filename === 'string' && info.filename.length > 0
+      ? info.filename
+      : '<unknown>';
+  const code = info.code || ERROR_CODES.ASSET_LOAD_FAILED;
+  const key = `${code}:${filename}`;
+  if (reported.has(key)) return;
+  reported.add(key);
+
+  const message = getErrorMessage(error, 'unknown error');
+  const record = {
+    filename,
+    id: info.id || null,
+    role: info.role || null,
+    code,
+    message,
+  };
+  assets.errors.push(record);
 
   if (typeof options.onError === 'function') {
-    options.onError(filename, error);
+    try {
+      options.onError(filename, error instanceof Error ? error : new Error(message), record);
+    } catch (callbackError) {
+      // A broken reporter callback must never interrupt the remaining loads.
+      if (options.logger && typeof options.logger.warn === 'function') {
+        options.logger.warn(
+          `[assets] onError callback threw: ${getErrorMessage(callbackError)}`,
+        );
+      }
+    }
   } else if (options.logger && typeof options.logger.warn === 'function') {
     options.logger.warn(`[assets] Failed to load "${filename}": ${message}`);
   }
