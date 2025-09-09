@@ -209,10 +209,16 @@ function assignLayer(assets, entry, image) {
  *      layer stays `null`. Either way the remaining images keep loading.
  *
  * @param {(filename: string, success?: Function, failure?: Function) => any} loadImage
- * @param {{ onError?: (filename: string, error: unknown) => void, logger?: Console }} [options]
+ * @param {{
+ *   onError?: (filename: string, error: Error, record: object) => void,
+ *   createFallback?: (entry: object, error: Error) => any,
+ *   manifest?: ReadonlyArray<object>,
+ *   logger?: Console,
+ * }} [options]
  * @returns {ReturnType<typeof createEmptyAssets>}
  */
 export function loadAssets(loadImage, options = {}) {
+  const settings = options && typeof options === 'object' ? options : {};
   const assets = createEmptyAssets();
   const reported = new Set();
 
