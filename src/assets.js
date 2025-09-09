@@ -182,12 +182,31 @@ function recordFailure(assets, reported, info, error, options) {
   }
 }
 
+function assignLayer(assets, entry, image) {
+  if (entry.scene !== null) {
+    const scene = assets.scenes[entry.scene];
+    if (!scene || !SCENE_LAYER_ROLES.includes(entry.role)) return;
+    scene[entry.role] = image;
+    return;
+  }
+
+  if (SHARED_LAYER_ROLES.includes(entry.role)) {
+    assets[entry.role] = image;
+  }
+}
+
 /**
  * Load every image required by the sketch through the injected `loadImage`
  * hook (p5's global `loadImage` in the browser).
  *
- * Loading failures never throw: they are collected in `assets.errors` and the
- * affected layer is left as `null`, so a partially loaded scene still renders.
+ * Failures never throw:
+ *   1. The manifest is validated first; invalid entries are reported and skipped.
+ *   2. A throwing loader, a failing preload callback, a loader returning no
+ *      image and an image without valid dimensions are all recorded in
+ *      `assets.errors` (`{ filename, id, role, code, message }`).
+ *   3. When `options.createFallback` is supplied, the failed layer receives the
+ *      returned placeholder (and is listed in `assets.fallbacks`); otherwise the
+ *      layer stays `null`. Either way the remaining images keep loading.
  *
  * @param {(filename: string, success?: Function, failure?: Function) => any} loadImage
  * @param {{ onError?: (filename: string, error: unknown) => void, logger?: Console }} [options]
