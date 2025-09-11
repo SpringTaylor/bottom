@@ -222,11 +222,34 @@ export function loadAssets(loadImage, options = {}) {
   const assets = createEmptyAssets();
   const reported = new Set();
 
+  const validation = validateAssetManifest(settings.manifest || ASSET_MANIFEST);
+  assets.manifestIssues = [...validation.issues];
+
+  for (const issue of validation.issues) {
+    recordFailure(
+      assets,
+      reported,
+      {
+        filename: issue.filename || issue.id,
+        id: issue.id,
+        role: 'manifest',
+        code: ERROR_CODES.MANIFEST_INVALID,
+      },
+      issue.error,
+      settings,
+    );
+  }
+
   if (typeof loadImage !== 'function') {
     recordFailure(
       assets,
       reported,
-      '<loader>',
+      {
+        filename: '<loader>',
+        id: 'loader',
+        role: 'loader',
+        code: ERROR_CODES.LOADER_MISSING,
+      },
       new Error('loadImage is not available'),
       options,
     );
