@@ -251,13 +251,21 @@ export function loadAssets(loadImage, options = {}) {
         code: ERROR_CODES.LOADER_MISSING,
       },
       new Error('loadImage is not available'),
-      options,
+      settings,
     );
     return assets;
   }
 
-  const safeLoad = (filename) => {
-    if (!filename) return null;
+  const failLayer = (entry, error, code) => {
+    recordFailure(
+      assets,
+      reported,
+      { filename: entry.filename, id: entry.id, role: entry.role, code },
+      error,
+      settings,
+    );
+
+    if (typeof settings.createFallback !== 'function') return null;
 
     let image;
     try {
