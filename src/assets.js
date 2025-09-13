@@ -267,10 +267,29 @@ export function loadAssets(loadImage, options = {}) {
 
     if (typeof settings.createFallback !== 'function') return null;
 
-    let image;
     try {
-      image = loadImage(filename, undefined, (error) =>
-        recordFailure(assets, reported, filename, error, options),
+      const fallback = settings.createFallback(entry, error);
+      if (fallback === null || fallback === undefined) return null;
+      assets.fallbacks.push({
+        id: entry.id,
+        filename: entry.filename,
+        role: entry.role,
+        required: entry.required,
+        reason: getErrorMessage(error, 'unknown error'),
+      });
+      return fallback;
+    } catch (fallbackError) {
+      recordFailure(
+        assets,
+        reported,
+        {
+          filename: entry.filename,
+          id: entry.id,
+          role: entry.role,
+          code: ERROR_CODES.FALLBACK_FAILED,
+        },
+        fallbackError,
+        settings,
       );
     } catch (error) {
       recordFailure(assets, reported, filename, error, options);
