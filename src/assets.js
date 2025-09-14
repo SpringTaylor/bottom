@@ -291,9 +291,29 @@ export function loadAssets(loadImage, options = {}) {
         fallbackError,
         settings,
       );
-    } catch (error) {
-      recordFailure(assets, reported, filename, error, options);
       return null;
+    }
+  };
+
+  const safeLoad = (entry) => {
+    let image;
+    try {
+      image = loadImage(entry.filename, undefined, (error) => {
+        recordFailure(
+          assets,
+          reported,
+          {
+            filename: entry.filename,
+            id: entry.id,
+            role: entry.role,
+            code: ERROR_CODES.ASSET_LOAD_FAILED,
+          },
+          error,
+          settings,
+        );
+      });
+    } catch (error) {
+      return failLayer(entry, error, ERROR_CODES.ASSET_LOAD_FAILED);
     }
 
     if (image === null || image === undefined) {
