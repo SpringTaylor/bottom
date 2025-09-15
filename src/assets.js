@@ -320,7 +320,16 @@ export function loadAssets(loadImage, options = {}) {
       return failLayer(
         entry,
         new Error('image loader returned no image'),
-        options,
+        ERROR_CODES.ASSET_LOAD_FAILED,
+      );
+    }
+
+    const size = getImageSize(image);
+    if (size.width <= 0 || size.height <= 0) {
+      return failLayer(
+        entry,
+        new Error('image is missing valid dimensions'),
+        ERROR_CODES.ASSET_CORRUPTED,
       );
       return null;
     }
