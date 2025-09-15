@@ -317,10 +317,8 @@ export function loadAssets(loadImage, options = {}) {
     }
 
     if (image === null || image === undefined) {
-      recordFailure(
-        assets,
-        reported,
-        filename,
+      return failLayer(
+        entry,
         new Error('image loader returned no image'),
         options,
       );
