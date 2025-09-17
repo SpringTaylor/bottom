@@ -331,7 +331,6 @@ export function loadAssets(loadImage, options = {}) {
         new Error('image is missing valid dimensions'),
         ERROR_CODES.ASSET_CORRUPTED,
       );
-      return null;
     }
 
     return image;
