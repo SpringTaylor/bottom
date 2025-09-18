@@ -336,18 +336,9 @@ export function loadAssets(loadImage, options = {}) {
     return image;
   };
 
-  SCENE_FILES.forEach((scene, index) => {
-    assets.scenes[index] = {
-      foreground: safeLoad(scene.foreground),
-      background: scene.background ? safeLoad(scene.background) : null,
-      overlay: scene.overlay ? safeLoad(scene.overlay) : null,
-      follow: scene.follow ? safeLoad(scene.follow) : null,
-    };
-  });
-
-  assets.particle = safeLoad(PARTICLE_IMAGE);
-  assets.top = safeLoad(TOP_IMAGE);
-  assets.bottom = safeLoad(BOTTOM_IMAGE);
+  for (const entry of validation.entries) {
+    assignLayer(assets, entry, safeLoad(entry));
+  }
 
   return assets;
 }
