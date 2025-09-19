@@ -349,7 +349,7 @@ export function getSceneCount(assets) {
   return assets.scenes.length;
 }
 
-/** Wrap any integer index into `[0, count)`; invalid input maps to 0. */
+/** Wrap any integer index into `[0, count)`; invalid input becomes 0. */
 export function normalizeIndex(index, count) {
   if (!Number.isFinite(count) || count <= 0) return 0;
   const integer = Number.isFinite(index) ? Math.trunc(index) : 0;
