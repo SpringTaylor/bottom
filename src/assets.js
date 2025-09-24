@@ -373,3 +373,42 @@ export function getImageSize(image) {
     height: Math.max(0, height),
   };
 }
+
+/** True when at least one layer failed to load (or the manifest was invalid). */
+export function hasAssetErrors(assets) {
+  return Boolean(assets) && Array.isArray(assets.errors) && assets.errors.length > 0;
+}
+
+/** Unique filenames that failed to load, in failure order. */
+export function getFailedAssetFilenames(assets) {
+  if (!assets || !Array.isArray(assets.errors)) return Object.freeze([]);
+  const seen = new Set();
+  for (const error of assets.errors) {
+    if (error && typeof error.filename === 'string' && !seen.has(error.filename)) {
+      seen.add(error.filename);
+    }
+  }
+  return Object.freeze([...seen]);
+}
+
+/**
+ * Compact preload summary used for logging and by the runtime.
+ * `failedRequired` lists required manifest filenames that never loaded.
+ */
+export function summarizeAssetErrors(assets) {
+  const errors = assets && Array.isArray(assets.errors) ? assets.errors : [];
+  const failed = getFailedAssetFilenames(assets);
+  const failedRequired = failed.filter((filename) =>
+    ASSET_MANIFEST.some((entry) => entry.required && entry.filename === filename),
+  );
+  const fallbackCount =
+    assets && Array.isArray(assets.fallbacks) ? assets.fallbacks.length : 0;
+
+  return {
+    count: errors.length,
+    filenames: failed,
+    failedRequired: Object.freeze(failedRequired),
+    fallbackCount,
+    ok: errors.length === 0,
+  };
+}
