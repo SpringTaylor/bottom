@@ -1,0 +1,108 @@
+/**
+ * Error types and helpers shared by the sketch modules.
+ *
+ * Errors carry a stable `code` so callers (and tests) can distinguish invalid
+ * manifests from missing/corrupted images or an unavailable p5.sound addon
+ * without parsing free-form messages.
+ */
+
+export const ERROR_CODES = Object.freeze({
+  MANIFEST_INVALID: 'ASSET_MANIFEST_INVALID',
+  LOADER_MISSING: 'ASSET_LOADER_MISSING',
+  ASSET_LOAD_FAILED: 'ASSET_LOAD_FAILED',
+  ASSET_CORRUPTED: 'ASSET_CORRUPTED',
+  FALLBACK_FAILED: 'ASSET_FALLBACK_FAILED',
+  SOUND_UNAVAILABLE: 'SOUND_UNAVAILABLE',
+  P5_UNAVAILABLE: 'P5_UNAVAILABLE',
+});
+
+/** Base class for every domain error raised by this sketch. */
+export class SketchError extends Error {
+  constructor(message, options = {}) {
+    const text =
+      typeof message === 'string' && message.trim().length > 0
+        ? message
+        : 'Unknown sketch error';
+    const settings = options && typeof options === 'object' ? options : {};
+    super(text, settings.cause !== undefined ? { cause: settings.cause } : undefined);
+    this.name = 'SketchError';
+    this.code =
+      typeof settings.code === 'string' && settings.code.length > 0
+        ? settings.code
+        : 'SKETCH_ERROR';
+    if (settings.details && typeof settings.details === 'object') {
+      this.details = settings.details;
+    }
+  }
+}
+
+/** Raised when an entry in the frame-asset manifest is invalid. */
+export class AssetManifestError extends SketchError {
+  constructor(message, options = {}) {
+    super(message, { ...options, code: ERROR_CODES.MANIFEST_INVALID });
+    this.name = 'AssetManifestError';
+  }
+}
+
+/** Raised when a single image cannot be loaded or decoded. */
+export class AssetLoadError extends SketchError {
+  constructor(filename, message, options = {}) {
+    const name =
+      typeof filename === 'string' && filename.length > 0 ? filename : '<unknown>';
+    const text =
+      typeof message === 'string' && message.trim().length > 0
+        ? message
+        : `Failed to load "${name}"`;
+    super(text, { ...options, code: ERROR_CODES.ASSET_LOAD_FAILED });
+    this.name = 'AssetLoadError';
+    this.filename = name;
+  }
+}
+
+/** Raised when optional audio is requested without p5.sound loaded. */
+export class SoundUnavailableError extends SketchError {
+  constructor(message, options = {}) {
+    super(
+      typeof message === 'string' && message.trim().length > 0
+        ? message
+        : 'p5.sound is not available',
+      { ...options, code: ERROR_CODES.SOUND_UNAVAILABLE },
+    );
+    this.name = 'SoundUnavailableError';
+  }
+}
+
+/**
+ * Coerce any thrown value into a real `Error` instance. p5 sometimes rejects
+ * with an event object or a plain string, which loses stack/message context.
+ */
+export function toError(value, fallbackMessage = 'Unknown error') {
+  if (value instanceof Error) return value;
+  if (typeof value === 'string' && value.trim().length > 0) {
+    return new Error(value);
+  }
+  if (
+    value &&
+    typeof value === 'object' &&
+    typeof value.message === 'string' &&
+    value.message.trim().length > 0
+  ) {
+    return new Error(value.message);
+  }
+  return new Error(fallbackMessage);
+}
+
+/** Extract a printable message from any thrown value. */
+export function getErrorMessage(value, fallbackMessage = 'Unknown error') {
+  return toError(value, fallbackMessage).message;
+}
+
+/** Render an error as `[CODE] message` when it carries a code. */
+export function formatError(error) {
+  const resolved = toError(error);
+  const code =
+    typeof resolved.code === 'string' && resolved.code.length > 0
+      ? resolved.code
+      : null;
+  return code ? `[${code}] ${resolved.message}` : resolved.message;
+}
