@@ -2,7 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-
+    <title>bottom - scroll-driven p5.js image showcase</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+    <script>
+      // p5.js is required; p5.sound is an optional addon. Both are flagged here
+      // so the bundle never throws when a CDN request fails.
+      window.__p5Available = false;
+      window.__p5SoundAvailable = false;
+    </script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.1/p5.js"
+      onload="window.__p5Available = true"
+      onerror="window.__p5Available = false"
+    ></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.11.1/addons/p5.sound.min.js"
+      onload="window.__p5SoundAvailable = true"
+      onerror="window.__p5SoundAvailable = false"
+    ></script>
   </head>
   <body>
     <main>
