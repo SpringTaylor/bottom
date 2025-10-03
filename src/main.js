@@ -1,5 +1,17 @@
 import { CANVAS, SCROLL_THROTTLE_MS, ZOOM } from './config.js';
-import { createEmptyAssets, getSceneCount, loadAssets } from './assets.js';
+import {
+  createEmptyAssets,
+  createFallbackImage,
+  getSceneCount,
+  loadAssets,
+  summarizeAssetErrors,
+} from './assets.js';
+import {
+  ERROR_CODES,
+  SketchError,
+  SoundUnavailableError,
+  getErrorMessage,
+} from './errors.js';
 import { createParticle, drawScene } from './render.js';
 
 /** Mutable per-run state shared by the p5 lifecycle hooks. */
