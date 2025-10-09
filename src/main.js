@@ -22,6 +22,7 @@ export function createRuntime(assets = createEmptyAssets()) {
     zoomLevel: ZOOM.initial,
     lastScrollTime: Number.NEGATIVE_INFINITY,
     particle: null,
+    sound: { available: false },
   };
 }
 
