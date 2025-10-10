@@ -170,7 +170,7 @@ export function createSoundGuard(target = globalThis, options = {}) {
  * @returns {ReturnType<typeof createRuntime>}
  */
 export function installSketch(target = globalThis, options = {}) {
-  const logger = options.logger || console;
+  const logger = (options && options.logger) || console;
   const runtime = createRuntime();
   const graphics = createGraphicsAdapter(target);
 
