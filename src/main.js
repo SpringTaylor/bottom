@@ -176,6 +176,8 @@ export function installSketch(target = globalThis, options = {}) {
   const sound = createSoundGuard(target, { logger });
 
   target.preload = function preload() {
+    runtime.sound.available = sound.reportAvailability();
+
     runtime.assets = loadAssets(
       (filename, successCallback, failureCallback) =>
         target.loadImage(filename, successCallback, failureCallback),
