@@ -173,6 +173,7 @@ export function installSketch(target = globalThis, options = {}) {
   const logger = (options && options.logger) || console;
   const runtime = createRuntime();
   const graphics = createGraphicsAdapter(target);
+  const sound = createSoundGuard(target, { logger });
 
   target.preload = function preload() {
     runtime.assets = loadAssets(
