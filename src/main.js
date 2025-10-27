@@ -181,7 +181,11 @@ export function installSketch(target = globalThis, options = {}) {
     runtime.assets = loadAssets(
       (filename, successCallback, failureCallback) =>
         target.loadImage(filename, successCallback, failureCallback),
-      { logger },
+      {
+        logger,
+        createFallback: (entry, error) =>
+          createFallbackImage(entry.filename, getErrorMessage(error, 'preload failed')),
+      },
     );
 
     if (runtime.assets.errors.length > 0) {
