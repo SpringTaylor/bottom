@@ -188,7 +188,12 @@ export function installSketch(target = globalThis, options = {}) {
       },
     );
 
-    if (runtime.assets.errors.length > 0) {
+    const summary = summarizeAssetErrors(runtime.assets);
+    if (summary.count > 0) {
+      const requiredNote =
+        summary.failedRequired.length > 0
+          ? ` Required assets missing: ${summary.failedRequired.join(', ')}.`
+          : '';
       logger.warn(
         `[sketch] ${runtime.assets.errors.length} image(s) failed to load; missing layers will be skipped.`,
       );
