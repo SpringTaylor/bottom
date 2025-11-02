@@ -195,7 +195,7 @@ export function installSketch(target = globalThis, options = {}) {
           ? ` Required assets missing: ${summary.failedRequired.join(', ')}.`
           : '';
       logger.warn(
-        `[sketch] ${runtime.assets.errors.length} image(s) failed to load; missing layers will be skipped.`,
+        `[sketch] ${summary.count} image(s) failed to load; missing layers will be skipped.${requiredNote}`,
       );
     }
   };
