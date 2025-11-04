@@ -224,8 +224,9 @@ export function installSketch(target = globalThis, options = {}) {
 }
 
 /**
- * Bootstrap entry used by sketch.js. Fails gracefully when p5.js has not been
- * loaded (for example when the script is imported in a non-browser context).
+ * Bootstrap entry used by sketch.js. Fails gracefully when p5.js (or one of
+ * the global functions it provides) has not been loaded, for example when the
+ * script is imported in a non-browser context.
  */
 export function bootSketch(target = globalThis) {
   if (!target || typeof target.loadImage !== 'function') {
