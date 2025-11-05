@@ -228,9 +228,18 @@ export function installSketch(target = globalThis, options = {}) {
  * the global functions it provides) has not been loaded, for example when the
  * script is imported in a non-browser context.
  */
-export function bootSketch(target = globalThis) {
-  if (!target || typeof target.loadImage !== 'function') {
-    console.error('[sketch] p5.js is not available; aborting sketch bootstrap.');
+export function bootSketch(target = globalThis, options = {}) {
+  const requiredFunctions = ['loadImage', 'createCanvas'];
+  const missing = target
+    ? requiredFunctions.filter((name) => typeof target[name] !== 'function')
+    : requiredFunctions;
+
+  if (!target || missing.length > 0) {
+    const error = new SketchError(
+      `p5.js is not available (missing: ${missing.join(', ') || 'window'}); aborting sketch bootstrap.`,
+      { code: ERROR_CODES.P5_UNAVAILABLE },
+    );
+    console.error(`[sketch] ${error.message}`);
     return null;
   }
   return installSketch(target);
