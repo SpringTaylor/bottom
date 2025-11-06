@@ -242,5 +242,6 @@ export function bootSketch(target = globalThis, options = {}) {
     console.error(`[sketch] ${error.message}`);
     return null;
   }
-  return installSketch(target);
+
+  return installSketch(target, options);
 }
