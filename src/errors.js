@@ -78,6 +78,53 @@ export class SoundUnavailableError extends SketchError {
   }
 }
 
+/** Raised when an individual p5.sound call fails or throws. */
+export class SoundOperationError extends SketchError {
+  constructor(filename, message, options = {}) {
+    const name =
+      typeof filename === 'string' && filename.length > 0 ? filename : '<unknown>';
+    const text =
+      typeof message === 'string' && message.trim().length > 0
+        ? message
+        : `Sound operation failed for "${name}"`;
+    super(text, { ...options, code: ERROR_CODES.SOUND_OPERATION_FAILED });
+    this.name = 'SoundOperationError';
+    this.filename = name;
+  }
+}
+
+/**
+ * Raised when a validator rejects user-supplied or runtime input. The
+ * offending `field`, raw `value` and structured `issues` are attached so
+ * callers can report them without parsing the message.
+ */
+export class ValidationError extends SketchError {
+  constructor(message, options = {}) {
+    const settings = options && typeof options === 'object' ? options : {};
+    const issues = Array.isArray(settings.issues)
+      ? Object.freeze([...settings.issues])
+      : Object.freeze([]);
+    const field =
+      typeof settings.field === 'string' && settings.field.length > 0
+        ? settings.field
+        : null;
+    super(message, {
+      ...settings,
+      code: settings.code || ERROR_CODES.VALIDATION_FAILED,
+      details: {
+        ...(settings.details && typeof settings.details === 'object' ? settings.details : {}),
+        field,
+        value: settings.value,
+        issues,
+      },
+    });
+    this.name = 'ValidationError';
+    this.field = field;
+    this.value = settings.value;
+    this.issues = issues;
+  }
+}
+
 /**
  * Coerce any thrown value into a real `Error` instance. p5 sometimes rejects
  * with an event object or a plain string, which loses stack/message context.
