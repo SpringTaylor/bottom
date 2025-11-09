@@ -159,3 +159,76 @@ export function formatError(error) {
       : null;
   return code ? `[${code}] ${resolved.message}` : resolved.message;
 }
+
+/**
+ * Build a small error reporter that records every reported failure as a
+ * frozen `{ code, message, formatted, context, error }` entry and optionally
+ * forwards it to a logger. Logging and listener failures are swallowed so
+ * reporting itself can never crash the sketch.
+ *
+ * @param {{
+ *   logger?: { warn?: Function },
+ *   prefix?: string,
+ *   silent?: boolean,
+ *   onError?: (error: Error, record: object) => void,
+ * }} [options]
+ */
+export function createErrorReporter(options = {}) {
+  const settings = options && typeof options === 'object' ? options : {};
+  const logger = settings.logger === undefined ? console : settings.logger;
+  const prefix =
+    typeof settings.prefix === 'string' && settings.prefix.length > 0
+      ? settings.prefix
+      : 'sketch';
+  const onError = typeof settings.onError === 'function' ? settings.onError : null;
+  const records = [];
+
+  const warn = (message) => {
+    if (settings.silent === true) return;
+    if (!logger || typeof logger.warn !== 'function') return;
+    try {
+      logger.warn(message);
+    } catch {
+      // A broken logger must never interrupt sketch error handling.
+    }
+  };
+
+  const report = (value, context = '') => {
+    const resolved = toError(value);
+    const code =
+      typeof resolved.code === 'string' && resolved.code.length > 0
+        ? resolved.code
+        : 'SKETCH_ERROR';
+    const safeContext = typeof context === 'string' ? context.trim() : '';
+    const record = Object.freeze({
+      code,
+      message: resolved.message,
+      formatted: formatError(resolved),
+      context: safeContext,
+      error: resolved,
+    });
+    records.push(record);
+
+    if (onError) {
+      try {
+        onError(resolved, record);
+      } catch (callbackError) {
+        warn(
+          `[${prefix}] onError callback threw: ${getErrorMessage(callbackError)}`,
+        );
+      }
+    }
+
+    if (safeContext.length > 0) {
+      warn(`[${prefix}] ${safeContext}: ${record.formatted}`);
+    } else {
+      warn(`[${prefix}] ${record.formatted}`);
+    }
+
+    return record;
+  };
+
+  report.records = records;
+  report.warn = warn;
+  return report;
+}
