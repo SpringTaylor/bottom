@@ -222,3 +222,41 @@ export function validatePlaybackState(state, options = {}) {
     issues: freezeIssues(issues),
   };
 }
+
+function validateDimension(name, value, fallback, min, max, issues) {
+  if (!Number.isFinite(value) || value <= 0) {
+    issues.push(
+      createIssue(
+        name,
+        ERROR_CODES.INVALID_RESIZE,
+        `${name} must be a positive finite number (received ${String(value)})`,
+        value,
+      ),
+    );
+    return fallback;
+  }
+
+  const clamped = Math.min(Math.max(value, min), max);
+  if (clamped !== value) {
+    issues.push(
+      createIssue(
+        name,
+        ERROR_CODES.INVALID_RESIZE,
+        `${name} ${value} is outside [${min}, ${max}]`,
+        value,
+      ),
+    );
+  }
+  return clamped;
+}
+
+/**
+ * Validate a `windowResized` payload. Invalid dimensions fall back to the
+ * configured canvas size and oversized values are clamped, so the result can
+ * always be handed to `resizeCanvas` safely.
+ *
+ * @param {number} width
+ * @param {number} height
+ * @param {{ minWidth?: number, minHeight?: number, maxWidth?: number, maxHeight?: number, fallbackWidth?: number, fallbackHeight?: number }} [options]
+ * @returns {{ ok: boolean, value: { width: number, height: number }, issues: ReadonlyArray<object> }}
+ */
