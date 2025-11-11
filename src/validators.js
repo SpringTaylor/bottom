@@ -83,3 +83,142 @@ export function validateFrameIndex(index, sceneCount) {
   return { ok: inRange, value: normalized, count, issues: freezeIssues(issues) };
 }
 
+function validateZoomLevel(zoomLevel, issues) {
+  if (!Number.isFinite(zoomLevel)) {
+    issues.push(
+      createIssue(
+        'zoomLevel',
+        ERROR_CODES.INVALID_PLAYBACK_STATE,
+        `zoomLevel must be a finite number (received ${String(zoomLevel)})`,
+        zoomLevel,
+      ),
+    );
+    return ZOOM.initial;
+  }
+
+  const clamped = Math.min(Math.max(zoomLevel, ZOOM.initial), ZOOM.max);
+  if (clamped !== zoomLevel) {
+    issues.push(
+      createIssue(
+        'zoomLevel',
+        ERROR_CODES.INVALID_PLAYBACK_STATE,
+        `zoomLevel ${zoomLevel} is outside [${ZOOM.initial}, ${ZOOM.max}]`,
+        zoomLevel,
+      ),
+    );
+  }
+  return clamped;
+}
+
+function validateLastScrollTime(lastScrollTime, issues) {
+  if (lastScrollTime === NEGATIVE_INFINITY || Number.isFinite(lastScrollTime)) {
+    return lastScrollTime;
+  }
+  issues.push(
+    createIssue(
+      'lastScrollTime',
+      ERROR_CODES.INVALID_PLAYBACK_STATE,
+      `lastScrollTime must be a finite timestamp or -Infinity (received ${String(
+        lastScrollTime,
+      )})`,
+      lastScrollTime,
+    ),
+  );
+  return NEGATIVE_INFINITY;
+}
+
+/**
+ * Validate the mutable runtime playback state (`index`, `zoomLevel`,
+ * `lastScrollTime`, `particle`).
+ *
+ * The returned `value` is a repaired snapshot: indexes are wrapped, zoom is
+ * clamped, and corrupt timestamps/particles fall back to safe defaults.
+ *
+ * @param {object} state
+ * @param {{ sceneCount?: number }} [options]
+ * @returns {{ ok: boolean, value: { index: number, zoomLevel: number, lastScrollTime: number, particle: object|null }, issues: ReadonlyArray<object> }}
+ */
+export function validatePlaybackState(state, options = {}) {
+  const settings = options && typeof options === 'object' ? options : {};
+  const issues = [];
+  const defaultValue = Object.freeze({
+    index: 0,
+    zoomLevel: ZOOM.initial,
+    lastScrollTime: NEGATIVE_INFINITY,
+    particle: null,
+  });
+
+  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+    issues.push(
+      createIssue(
+        'state',
+        ERROR_CODES.INVALID_PLAYBACK_STATE,
+        'playback state must be an object',
+        state,
+      ),
+    );
+    return { ok: false, value: defaultValue, issues: freezeIssues(issues) };
+  }
+
+  const sceneCount =
+    settings.sceneCount !== undefined
+      ? Math.trunc(Number(settings.sceneCount))
+      : getSceneCount(state.assets);
+
+  let index = 0;
+  if (!Number.isFinite(sceneCount) || sceneCount <= 0) {
+    issues.push(
+      createIssue(
+        'sceneCount',
+        ERROR_CODES.INVALID_PLAYBACK_STATE,
+        'playback state requires at least one loaded scene',
+        sceneCount,
+      ),
+    );
+  } else {
+    const indexResult = validateFrameIndex(state.index, sceneCount);
+    index = indexResult.value;
+    for (const issue of indexResult.issues) issues.push(issue);
+  }
+
+  const zoomLevel = validateZoomLevel(state.zoomLevel, issues);
+  const lastScrollTime = validateLastScrollTime(state.lastScrollTime, issues);
+
+  let particle = null;
+  if (state.particle !== null && state.particle !== undefined) {
+    if (typeof state.particle === 'object' && !Array.isArray(state.particle)) {
+      const { x, y, velocityX, velocityY } = state.particle;
+      const fields = [x, y, velocityX, velocityY];
+      const numeric = fields.every(
+        (field) => field === undefined || Number.isFinite(field),
+      );
+      if (numeric) {
+        particle = state.particle;
+      } else {
+        issues.push(
+          createIssue(
+            'particle',
+            ERROR_CODES.INVALID_PLAYBACK_STATE,
+            'particle coordinates and velocities must be finite numbers',
+            state.particle,
+          ),
+        );
+      }
+    } else {
+      issues.push(
+        createIssue(
+          'particle',
+          ERROR_CODES.INVALID_PLAYBACK_STATE,
+          'particle must be an object or null',
+          state.particle,
+        ),
+      );
+    }
+  }
+
+  return {
+    ok: issues.length === 0,
+    value: Object.freeze({ index, zoomLevel, lastScrollTime, particle }),
+    issues: freezeIssues(issues),
+  };
+}
