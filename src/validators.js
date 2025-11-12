@@ -260,3 +260,118 @@ function validateDimension(name, value, fallback, min, max, issues) {
  * @param {{ minWidth?: number, minHeight?: number, maxWidth?: number, maxHeight?: number, fallbackWidth?: number, fallbackHeight?: number }} [options]
  * @returns {{ ok: boolean, value: { width: number, height: number }, issues: ReadonlyArray<object> }}
  */
+export function validateResizeDimensions(width, height, options = {}) {
+  const settings = options && typeof options === 'object' ? options : {};
+  const issues = [];
+
+  const minWidth = positiveInteger(settings.minWidth, 1);
+  const minHeight = positiveInteger(settings.minHeight, 1);
+  const maxWidth = Math.max(
+    minWidth,
+    positiveInteger(settings.maxWidth, MAX_DIMENSION),
+  );
+  const maxHeight = Math.max(
+    minHeight,
+    positiveInteger(settings.maxHeight, MAX_DIMENSION),
+  );
+  const fallbackWidth =
+    Number.isFinite(settings.fallbackWidth) && settings.fallbackWidth > 0
+      ? settings.fallbackWidth
+      : CANVAS.width;
+  const fallbackHeight =
+    Number.isFinite(settings.fallbackHeight) && settings.fallbackHeight > 0
+      ? settings.fallbackHeight
+      : CANVAS.height;
+
+  const normalizedWidth = validateDimension(
+    'width',
+    width,
+    fallbackWidth,
+    minWidth,
+    maxWidth,
+    issues,
+  );
+  const normalizedHeight = validateDimension(
+    'height',
+    height,
+    fallbackHeight,
+    minHeight,
+    maxHeight,
+    issues,
+  );
+
+  return {
+    ok: issues.length === 0,
+    value: Object.freeze({ width: normalizedWidth, height: normalizedHeight }),
+    issues: freezeIssues(issues),
+  };
+}
+
+function parseToggle(value) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') {
+    if (value === 1) return true;
+    if (value === 0) return false;
+    return null;
+  }
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase();
+    if (['on', 'true', 'enable', 'enabled', '1'].includes(normalized)) {
+      return true;
+    }
+    if (['off', 'false', 'disable', 'disabled', 'mute', 'muted', '0'].includes(normalized)) {
+      return false;
+    }
+  }
+  return null;
+}
+
+/**
+ * Validate a sound on/off toggle request.
+ *
+ * Accepts booleans, `0`/`1` and the strings `on`/`off` (plus common aliases).
+ * Enabling sound while p5.sound is unavailable fails gracefully with a
+ * `SOUND_UNAVAILABLE` issue and returns `false` instead of throwing.
+ *
+ * @param {boolean|number|string} value
+ * @param {boolean|{ available?: boolean, current?: boolean }} [options]
+ * @returns {{ ok: boolean, value: boolean, available: boolean, issues: ReadonlyArray<object> }}
+ */
+export function validateSoundToggle(value, options = {}) {
+  const settings =
+    typeof options === 'boolean'
+      ? { available: options }
+      : options && typeof options === 'object'
+        ? options
+        : {};
+  const available = settings.available !== false;
+  const current = settings.current === true;
+  const issues = [];
+  const parsed = parseToggle(value);
+
+  if (parsed === null) {
+    issues.push(
+      createIssue(
+        'soundEnabled',
+        ERROR_CODES.INVALID_SOUND_TOGGLE,
+        `sound toggle must be a boolean, 0/1 or "on"/"off" (received ${String(value)})`,
+        value,
+      ),
+    );
+    return { ok: false, value: current, available, issues: freezeIssues(issues) };
+  }
+
+  if (parsed === true && !available) {
+    issues.push(
+      createIssue(
+        'soundEnabled',
+        ERROR_CODES.SOUND_UNAVAILABLE,
+        'cannot enable sound: p5.sound is not available',
+        value,
+      ),
+    );
+    return { ok: false, value: false, available, issues: freezeIssues(issues) };
+  }
+
+  return { ok: true, value: parsed, available, issues: freezeIssues(issues) };
+}
