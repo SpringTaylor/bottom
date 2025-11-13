@@ -1,11 +1,5 @@
-import { CANVAS, SCROLL_THROTTLE_MS, ZOOM } from './config.js';
-import {
-  createEmptyAssets,
-  createFallbackImage,
-  getSceneCount,
-  loadAssets,
-  summarizeAssetErrors,
-} from './assets.js';
+import { CANVAS } from './config.js';
+import { createFallbackImage, loadAssets, summarizeAssetErrors } from './assets.js';
 import {
   ERROR_CODES,
   SketchError,
