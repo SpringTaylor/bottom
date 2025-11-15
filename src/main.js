@@ -5,6 +5,7 @@ import {
   SketchError,
   formatError,
   getErrorMessage,
+  toError,
 } from './errors.js';
 import { createParticle, drawScene } from './render.js';
 
