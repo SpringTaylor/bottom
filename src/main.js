@@ -3,7 +3,7 @@ import { createFallbackImage, loadAssets, summarizeAssetErrors } from './assets.
 import {
   ERROR_CODES,
   SketchError,
-  SoundUnavailableError,
+  formatError,
   getErrorMessage,
 } from './errors.js';
 import { createParticle, drawScene } from './render.js';
