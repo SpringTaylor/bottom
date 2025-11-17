@@ -37,6 +37,7 @@ export function createGraphicsAdapter(target = globalThis) {
     const numeric = Number(value);
     return Number.isFinite(numeric) && numeric > 0 ? numeric : fallback;
   };
+  const source = target && typeof target === 'object' ? target : {};
 
   return {
     get width() {
