@@ -44,7 +44,7 @@ export function createGraphicsAdapter(target = globalThis) {
       return dimension(source.width, CANVAS.width);
     },
     get height() {
-      return dimension(target.height, CANVAS.height);
+      return dimension(source.height, CANVAS.height);
     },
     get mouseX() {
       return Number.isFinite(target.mouseX) ? target.mouseX : CANVAS.width / 2;
