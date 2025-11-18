@@ -41,7 +41,7 @@ export function createGraphicsAdapter(target = globalThis) {
 
   return {
     get width() {
-      return dimension(target.width, CANVAS.width);
+      return dimension(source.width, CANVAS.width);
     },
     get height() {
       return dimension(target.height, CANVAS.height);
