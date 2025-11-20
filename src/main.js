@@ -50,7 +50,7 @@ export function createGraphicsAdapter(target = globalThis) {
       return Number.isFinite(source.mouseX) ? source.mouseX : CANVAS.width / 2;
     },
     get mouseY() {
-      return Number.isFinite(target.mouseY) ? target.mouseY : CANVAS.height / 2;
+      return Number.isFinite(source.mouseY) ? source.mouseY : CANVAS.height / 2;
     },
     millis: () => (typeof target.millis === 'function' ? target.millis() : 0),
     background: (...args) => target.background(...args),
