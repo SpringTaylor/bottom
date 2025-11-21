@@ -52,11 +52,11 @@ export function createGraphicsAdapter(target = globalThis) {
     get mouseY() {
       return Number.isFinite(source.mouseY) ? source.mouseY : CANVAS.height / 2;
     },
-    millis: () => (typeof target.millis === 'function' ? target.millis() : 0),
-    background: (...args) => target.background(...args),
-    image: (...args) => target.image(...args),
-    tint: (...args) => target.tint(...args),
-    noTint: () => target.noTint(),
+    millis: () => (typeof source.millis === 'function' ? source.millis() : 0),
+    background: (...args) => source.background(...args),
+    image: (...args) => source.image(...args),
+    tint: (...args) => source.tint(...args),
+    noTint: () => source.noTint(),
   };
 }
 
