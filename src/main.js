@@ -80,6 +80,10 @@ function recordSoundError(runtime, error) {
 /**
  * Register the p5 global-mode lifecycle hooks on `target` (the browser window).
  *
+ * Every hook is wrapped in a defensive boundary: a throwing p5 call or an
+ * invalid runtime field is reported through the runtime reporter and the
+ * sketch continues instead of aborting the p5 loop.
+ *
  * @param {object} target  object that exposes the p5 global functions
  * @param {{ logger?: Console }} [options]
  * @returns {ReturnType<typeof createRuntime>}
