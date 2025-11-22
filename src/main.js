@@ -60,64 +60,21 @@ export function createGraphicsAdapter(target = globalThis) {
   };
 }
 
-/**
- * Guarded access to the optional p5.sound addon.
- *
- * The sketch never depends on audio: when `loadSound` is missing or throws, the
- * guard reports availability once, invokes the failure callback with a
- * `SoundUnavailableError` and returns `null` instead of crashing the preload.
- */
-export function createSoundGuard(target = globalThis, options = {}) {
-  const logger = (options && options.logger) || console;
-  const rawLoadSound =
-    target && typeof target.loadSound === 'function' ? target.loadSound : null;
-  const available = Boolean(rawLoadSound);
-  let warned = false;
-
-  const warn = (message) => {
-    if (warned) return;
-    warned = true;
-    if (logger && typeof logger.warn === 'function') logger.warn(message);
-  };
-
-  const notifyFailure = (failure, filename, error) => {
-    if (typeof failure === 'function') {
-      try {
-        failure(error);
-      } catch (callbackError) {
-        if (logger && typeof logger.warn === 'function') {
-          logger.warn(`[sound] failure callback threw: ${getErrorMessage(callbackError)}`);
-        }
-      }
-      return;
-    }
-    if (logger && typeof logger.warn === 'function') {
-      logger.warn(`[sound] Failed to load "${filename}": ${getErrorMessage(error)}`);
-    }
-  };
-
-  return {
-    available,
-    reportAvailability() {
-      if (!available) {
-        warn('[sound] p5.sound is not available; the sketch continues without audio.');
-      }
-      return available;
-    },
-    load(filename, success, failure) {
-      if (!available) {
-        warn('[sound] p5.sound is not available; the sketch continues without audio.');
-        notifyFailure(failure, filename, new SoundUnavailableError());
-        return null;
-      }
-      try {
-        return rawLoadSound.call(target, filename, success, failure);
-      } catch (error) {
-        notifyFailure(failure, filename, error);
-        return null;
-      }
-    },
-  };
+function recordSoundError(runtime, error) {
+  if (!runtime || !Array.isArray(runtime.errors)) return;
+  const resolved = toError(error);
+  runtime.errors.push(
+    Object.freeze({
+      code:
+        typeof resolved.code === 'string' && resolved.code.length > 0
+          ? resolved.code
+          : ERROR_CODES.SOUND_OPERATION_FAILED,
+      message: resolved.message,
+      formatted: formatError(resolved),
+      context: 'sound',
+      error: resolved,
+    }),
+  );
 }
 
 /**
