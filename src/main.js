@@ -89,8 +89,10 @@ function recordSoundError(runtime, error) {
  * @returns {ReturnType<typeof createRuntime>}
  */
 export function installSketch(target = globalThis, options = {}) {
-  const logger = (options && options.logger) || console;
-  const runtime = createRuntime();
+  const settings = options && typeof options === 'object' ? options : {};
+  const logger =
+    settings.logger && typeof settings.logger === 'object' ? settings.logger : console;
+  const runtime = createRuntime(undefined, { logger });
   const graphics = createGraphicsAdapter(target);
   const sound = createSoundGuard(target, { logger });
 
