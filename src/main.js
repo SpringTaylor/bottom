@@ -114,7 +114,9 @@ export function installSketch(target = globalThis, options = {}) {
   };
 
   target.preload = function preload() {
-    runtime.sound.available = sound.reportAvailability();
+    try {
+      runtime.sound.available = sound.reportAvailability();
+      runtime.sound.enabled = sound.enabled;
 
     runtime.assets = loadAssets(
       (filename, successCallback, failureCallback) =>
