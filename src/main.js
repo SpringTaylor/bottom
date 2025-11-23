@@ -94,7 +94,24 @@ export function installSketch(target = globalThis, options = {}) {
     settings.logger && typeof settings.logger === 'object' ? settings.logger : console;
   const runtime = createRuntime(undefined, { logger });
   const graphics = createGraphicsAdapter(target);
-  const sound = createSoundGuard(target, { logger });
+  const sound = createSoundGuard(target, {
+    logger,
+    onError: (error) => recordSoundError(runtime, error),
+  });
+
+  runtime.sound.available = sound.available;
+  runtime.sound.enabled = sound.enabled;
+  runtime.sound.errors = sound.errors;
+  let lastDrawErrorKey = null;
+
+  const loader = (filename, successCallback, failureCallback) => {
+    if (!target || typeof target.loadImage !== 'function') {
+      throw new SketchError('loadImage is not available on the p5 target', {
+        code: ERROR_CODES.LOADER_MISSING,
+      });
+    }
+    return target.loadImage(filename, successCallback, failureCallback);
+  };
 
   target.preload = function preload() {
     runtime.sound.available = sound.reportAvailability();
