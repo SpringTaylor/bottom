@@ -118,10 +118,7 @@ export function installSketch(target = globalThis, options = {}) {
       runtime.sound.available = sound.reportAvailability();
       runtime.sound.enabled = sound.enabled;
 
-    runtime.assets = loadAssets(
-      (filename, successCallback, failureCallback) =>
-        target.loadImage(filename, successCallback, failureCallback),
-      {
+      runtime.assets = loadAssets(loader, {
         logger,
         createFallback: (entry, error) =>
           createFallbackImage(entry.filename, getErrorMessage(error, 'preload failed')),
