@@ -122,18 +122,20 @@ export function installSketch(target = globalThis, options = {}) {
         logger,
         createFallback: (entry, error) =>
           createFallbackImage(entry.filename, getErrorMessage(error, 'preload failed')),
-      },
-    );
+      });
 
-    const summary = summarizeAssetErrors(runtime.assets);
-    if (summary.count > 0) {
-      const requiredNote =
-        summary.failedRequired.length > 0
-          ? ` Required assets missing: ${summary.failedRequired.join(', ')}.`
-          : '';
-      logger.warn(
-        `[sketch] ${summary.count} image(s) failed to load; missing layers will be skipped.${requiredNote}`,
-      );
+      const summary = summarizeAssetErrors(runtime.assets);
+      if (summary.count > 0) {
+        const requiredNote =
+          summary.failedRequired.length > 0
+            ? ` Required assets missing: ${summary.failedRequired.join(', ')}.`
+            : '';
+        logger.warn(
+          `[sketch] ${summary.count} image(s) failed to load; missing layers will be skipped.${requiredNote}`,
+        );
+      }
+    } catch (error) {
+      reportRuntimeError(runtime, error, 'preload');
     }
   };
 
