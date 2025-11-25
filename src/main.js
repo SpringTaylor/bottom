@@ -150,7 +150,6 @@ export function installSketch(target = globalThis, options = {}) {
     } catch (error) {
       reportRuntimeError(runtime, error, 'setup');
     }
-    runtime.particle = createParticle(() => target.random(), CANVAS);
   };
 
   target.draw = function draw() {
