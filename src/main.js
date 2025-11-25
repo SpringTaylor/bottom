@@ -140,9 +140,15 @@ export function installSketch(target = globalThis, options = {}) {
   };
 
   target.setup = function setup() {
-    target.createCanvas(CANVAS.width, CANVAS.height);
-    if (typeof target.imageMode === 'function' && target.CENTER !== undefined) {
-      target.imageMode(target.CENTER);
+    try {
+      target.createCanvas(CANVAS.width, CANVAS.height);
+      if (typeof target.imageMode === 'function' && target.CENTER !== undefined) {
+        target.imageMode(target.CENTER);
+      }
+      runtime.canvas = { width: CANVAS.width, height: CANVAS.height };
+      runtime.particle = createParticle(() => target.random(), CANVAS);
+    } catch (error) {
+      reportRuntimeError(runtime, error, 'setup');
     }
     runtime.particle = createParticle(() => target.random(), CANVAS);
   };
