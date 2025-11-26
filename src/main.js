@@ -153,7 +153,17 @@ export function installSketch(target = globalThis, options = {}) {
   };
 
   target.draw = function draw() {
-    drawScene(graphics, runtime);
+    try {
+      drawScene(graphics, runtime);
+      lastDrawErrorKey = null;
+    } catch (error) {
+      const resolved = toError(error);
+      const key = `${resolved.code || 'SKETCH_ERROR'}:${resolved.message}`;
+      if (key !== lastDrawErrorKey) {
+        lastDrawErrorKey = key;
+        reportRuntimeError(runtime, resolved, 'draw');
+      }
+    }
   };
 
   target.mouseWheel = function mouseWheel(event) {
