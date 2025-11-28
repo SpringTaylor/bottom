@@ -167,11 +167,59 @@ export function installSketch(target = globalThis, options = {}) {
   };
 
   target.mouseWheel = function mouseWheel(event) {
-    return handleMouseWheel(
-      runtime,
-      event ? event.delta : undefined,
-      target.millis(),
-    );
+    try {
+      const delta = event && typeof event === 'object' ? event.delta : undefined;
+      const nowMillis =
+        typeof target.millis === 'function' ? target.millis() : 0;
+      return handleMouseWheel(runtime, delta, nowMillis);
+    } catch (error) {
+      reportRuntimeError(runtime, error, 'mouseWheel');
+      return false;
+    }
+  };
+
+  target.windowResized = function windowResized() {
+    try {
+      const result = resizeRuntime(
+        runtime,
+        target.windowWidth,
+        target.windowHeight,
+        { logger },
+      );
+      if (typeof target.resizeCanvas === 'function') {
+        const resized = safeInvoke(target.resizeCanvas, target, [
+          result.width,
+          result.height,
+        ]);
+        if (!resized.ok) {
+          reportRuntimeError(runtime, resized.error, 'windowResized');
+        }
+      }
+      return result;
+    } catch (error) {
+      reportRuntimeError(runtime, error, 'windowResized');
+      return null;
+    }
+  };
+
+  target.keyPressed = function keyPressed() {
+    try {
+      const key = typeof target.key === 'string' ? target.key.toLowerCase() : '';
+      if (key !== 'm') return undefined;
+
+      const desired = !runtime.sound.enabled;
+      const result = setSoundEnabled(runtime, desired, {
+        available: sound.available,
+        logger,
+      });
+      sound.setEnabled(result.enabled);
+      runtime.sound.available = sound.available;
+      runtime.sound.enabled = result.enabled;
+      return result.enabled;
+    } catch (error) {
+      reportRuntimeError(runtime, error, 'keyPressed');
+      return undefined;
+    }
   };
 
   return runtime;
