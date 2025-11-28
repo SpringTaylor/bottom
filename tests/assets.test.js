@@ -85,6 +85,9 @@ test('a loader failure callback is captured once with its original message', () 
   assert.equal(assets.errors.length, 1);
   assert.deepEqual(assets.errors[0], {
     filename: '4.3.png',
+    id: 'scene3.foreground',
+    role: 'foreground',
+    code: 'ASSET_LOAD_FAILED',
     message: '404 not found',
   });
   assert.equal(assets.scenes[2].foreground, null);
