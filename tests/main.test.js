@@ -295,7 +295,8 @@ test('installSketch warns through the logger when assets fail to load', () => {
   target.preload();
 
   assert.ok(runtime.assets.errors.length > 0);
-  assert.equal(warnings.length, runtime.assets.errors.length + 1);
+  assert.equal(warnings.length, runtime.assets.errors.length + 2);
+  assert.ok(warnings.some((message) => /p5\.sound is not available/.test(message)));
   assert.match(warnings[warnings.length - 1], /failed to load/);
 
   assert.doesNotThrow(() => target.setup());
