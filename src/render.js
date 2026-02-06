@@ -1,5 +1,6 @@
 import { BACKGROUND_COLOR, BREATH, CANVAS, PARTICLE } from './config.js';
-import { getImageSize, getSceneAsset } from './assets.js';
+import { getImageSize, getSceneAsset, getSceneCount } from './assets.js';
+import { ANIMATION_STATES, normalizeFrameIndex } from './animation.js';
 
 /**
  * Linear remap with clamping and NaN-safe defaults.
