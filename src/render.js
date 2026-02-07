@@ -146,6 +146,22 @@ export function stepParticle(particle, canvas = CANVAS) {
   return particle;
 }
 
+/**
+ * Clamp an existing particle back into the current particle bounds without
+ * advancing it. Used after a window resize so the particle cannot sit outside
+ * the new canvas while the animation is paused.
+ */
+export function clampParticle(particle, canvas = CANVAS) {
+  if (!particle || !Number.isFinite(particle.x) || !Number.isFinite(particle.y)) {
+    return particle;
+  }
+
+  const bounds = getParticleBounds(canvas);
+  particle.x = Math.min(Math.max(particle.x, bounds.minX), bounds.maxX);
+  particle.y = Math.min(Math.max(particle.y, bounds.minY), bounds.maxY);
+  return particle;
+}
+
 function drawSizedImage(graphics, image, x, y, width, height) {
   if (!image || typeof graphics.image !== 'function') return false;
 
@@ -158,6 +174,11 @@ function drawSizedImage(graphics, image, x, y, width, height) {
 
   graphics.image(image, x, y, drawWidth, drawHeight);
   return true;
+}
+
+function safeCoordinate(value, min, max, fallback) {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(Math.max(value, min), max);
 }
 
 /**
