@@ -184,10 +184,14 @@ function safeCoordinate(value, min, max, fallback) {
 /**
  * Render one frame of the sketch through a minimal p5-compatible `graphics`
  * adapter (see `createGraphicsAdapter` in main.js). The frame object carries
- * `{ assets, index, zoomLevel, particle }`.
+ * `{ assets, index, zoomLevel, particle }` and optionally an `animation`
+ * state; the particle only advances while that animation is `playing`
+ * (frames without an `animation` field are treated as playing).
  */
 export function drawScene(graphics, frame) {
-  if (!graphics || !frame) return;
+  if (!graphics || typeof graphics !== 'object' || !frame || typeof frame !== 'object') {
+    return;
+  }
 
   const width = Number.isFinite(graphics.width) ? graphics.width : 0;
   const height = Number.isFinite(graphics.height) ? graphics.height : 0;
