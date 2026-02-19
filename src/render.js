@@ -193,13 +193,15 @@ export function drawScene(graphics, frame) {
     return;
   }
 
-  const width = Number.isFinite(graphics.width) ? graphics.width : 0;
-  const height = Number.isFinite(graphics.height) ? graphics.height : 0;
+  const width =
+    Number.isFinite(graphics.width) && graphics.width > 0 ? graphics.width : 0;
+  const height =
+    Number.isFinite(graphics.height) && graphics.height > 0 ? graphics.height : 0;
   const centerX = width / 2;
   const centerY = height / 2;
   const rawMillis = typeof graphics.millis === 'function' ? graphics.millis() : 0;
   const millis = Number.isFinite(rawMillis) ? rawMillis : 0;
-  const assets = frame.assets || {};
+  const assets = frame.assets && typeof frame.assets === 'object' ? frame.assets : {};
   const canvas = { width, height };
 
   // 1. Reset the frame.
