@@ -203,6 +203,11 @@ export function drawScene(graphics, frame) {
   const millis = Number.isFinite(rawMillis) ? rawMillis : 0;
   const assets = frame.assets && typeof frame.assets === 'object' ? frame.assets : {};
   const canvas = { width, height };
+  const status =
+    frame.animation && typeof frame.animation === 'object'
+      ? frame.animation.status
+      : ANIMATION_STATES.PLAYING;
+  const animationRunning = status === ANIMATION_STATES.PLAYING;
 
   // 1. Reset the frame.
   if (typeof graphics.background === 'function') {
@@ -214,8 +219,8 @@ export function drawScene(graphics, frame) {
 
   // 3. Floating particle (b.png).
   const particle = frame.particle;
-  if (particle) {
-    stepParticle(particle, canvas);
+  if (particle && typeof particle === 'object') {
+    if (animationRunning) stepParticle(particle, canvas);
     if (assets.particle) {
       const scale = computeParticleScale(millis);
       const alpha = computeParticleAlpha(millis);
