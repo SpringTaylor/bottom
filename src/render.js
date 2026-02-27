@@ -238,8 +238,10 @@ export function drawScene(graphics, frame) {
   }
 
   // 4. Current scene layers.
-  const zoomLevel = Number.isFinite(frame.zoomLevel) ? frame.zoomLevel : 0;
-  const scene = getSceneAsset(assets, frame.index);
+  const zoomLevel =
+    Number.isFinite(frame.zoomLevel) && frame.zoomLevel > 0 ? frame.zoomLevel : 0;
+  const sceneIndex = normalizeFrameIndex(frame.index, getSceneCount(assets));
+  const scene = getSceneAsset(assets, sceneIndex);
   if (scene && scene.foreground && zoomLevel > 0) {
     const foregroundSize = getImageSize(scene.foreground);
     const hasForegroundSize =
@@ -277,7 +279,9 @@ export function drawScene(graphics, frame) {
         drawSizedImage(graphics, scene.overlay, centerX, centerY);
       }
 
-      // 4d. Mouse-following layer (s.png) at native size.
+      // 4d. Mouse-following layer (s.png) at native size. Pointer coordinates
+      // are clamped to the canvas so an off-canvas cursor cannot park the
+      // layer outside the visible frame.
       if (scene.follow) {
         const mouseX = Number.isFinite(graphics.mouseX) ? graphics.mouseX : centerX;
         const mouseY = Number.isFinite(graphics.mouseY) ? graphics.mouseY : centerY;
