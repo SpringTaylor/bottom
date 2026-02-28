@@ -116,8 +116,8 @@ export function createSoundGuard(target = globalThis, options = {}) {
   const nameOf = (filename) =>
     typeof filename === 'string' && filename.length > 0 ? filename : '<unknown>';
 
-  const notifyFailure = (failure, filename, error, alreadyRecorded = false) => {
-    if (!alreadyRecorded) record(error, filename);
+  const notifyFailure = (failure, filename, error) => {
+    record(error, filename);
     if (typeof failure === 'function') {
       const invoked = safeInvoke(failure, null, [error]);
       if (!invoked.ok) {

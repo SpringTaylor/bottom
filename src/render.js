@@ -283,8 +283,8 @@ export function drawScene(graphics, frame) {
       // are clamped to the canvas so an off-canvas cursor cannot park the
       // layer outside the visible frame.
       if (scene.follow) {
-        const mouseX = Number.isFinite(graphics.mouseX) ? graphics.mouseX : centerX;
-        const mouseY = Number.isFinite(graphics.mouseY) ? graphics.mouseY : centerY;
+        const mouseX = safeCoordinate(graphics.mouseX, 0, width, centerX);
+        const mouseY = safeCoordinate(graphics.mouseY, 0, height, centerY);
         drawSizedImage(graphics, scene.follow, mouseX, mouseY);
       }
     }
