@@ -47,6 +47,7 @@ export function createRuntime(assets = createEmptyAssets(), options = {}) {
     lastScrollTime: Number.NEGATIVE_INFINITY,
     particle: null,
     canvas: { width: CANVAS.width, height: CANVAS.height },
+    animation: createAnimationState({ frame: 0 }),
     sound: {
       available: Boolean(settings.soundAvailable),
       enabled: true,
@@ -55,6 +56,159 @@ export function createRuntime(assets = createEmptyAssets(), options = {}) {
     errors: reporter.records,
     reporter,
   };
+}
+
+/** Lazily repair a missing animation state (partial runtimes in tests). */
+function ensureAnimation(runtime) {
+  if (!runtime.animation || typeof runtime.animation !== 'object') {
+    runtime.animation = createAnimationState();
+  }
+  return runtime.animation;
+}
+
+/** Keep the animation frame and the playback index in sync (wrapping safely). */
+function syncAnimationFrame(runtime) {
+  if (!runtime || typeof runtime !== 'object') return 0;
+  const sceneCount = getSceneCount(runtime.assets);
+  if (!runtime.animation || typeof runtime.animation !== 'object') {
+    return sceneCount > 0 && Number.isFinite(runtime.index)
+      ? selectFrame(null, runtime.index, sceneCount)
+      : 0;
+  }
+  const frame = selectFrame(runtime.animation, runtime.index, sceneCount);
+  runtime.index = frame;
+  return frame;
+}
+
+/**
+ * Record which required assets are missing. Any non-empty list parks the
+ * animation in `missing-asset`; an empty list restores the previous state.
+ */
+export function setAnimationMissing(runtime, missing = []) {
+  if (!runtime || typeof runtime !== 'object') return ANIMATION_STATES.IDLE;
+  const animation = ensureAnimation(runtime);
+  setMissingAssets(animation, missing);
+  syncAnimationFrame(runtime);
+  return animation.status;
+}
+
+/** Start the animation from `idle` (or stay parked when assets are missing). */
+export function startRuntimeAnimation(runtime, options = {}) {
+  if (!runtime || typeof runtime !== 'object') return ANIMATION_STATES.IDLE;
+  const settings = options && typeof options === 'object' ? options : {};
+  const animation = ensureAnimation(runtime);
+  startAnimation(animation, settings.missing !== undefined ? { missing: settings.missing } : {});
+  syncAnimationFrame(runtime);
+  return animation.status;
+}
+
+/**
+ * React to a document visibility change: a hidden tab pauses a running
+ * animation and showing the tab again resumes only that automatic pause.
+ */
+export function handleVisibilityChange(runtime, hidden) {
+  if (!runtime || typeof runtime !== 'object') return ANIMATION_STATES.IDLE;
+  const animation = ensureAnimation(runtime);
+  handleAnimationVisibility(animation, Boolean(hidden));
+  syncAnimationFrame(runtime);
+  return animation.status;
+}
+
+/**
+ * Advance the animation clock by one frame delta and keep the playback index
+ * and animation frame aligned. Returns the applied delta in milliseconds.
+ */
+export function advanceAnimation(runtime, deltaMs) {
+  if (!runtime || typeof runtime !== 'object') return 0;
+  const animation = ensureAnimation(runtime);
+  syncAnimationFrame(runtime);
+  return tickAnimation(animation, deltaMs);
+}
+
+/**
+ * Translate a keyboard event into a safe sketch action.
+ *
+ * Only single-character keys without modifiers (and without auto-repeat) are
+ * honoured: `m` toggles sound and `p` toggles pause/resume. Everything else,
+ * including non-string keys and Ctrl/Meta/Alt chords, is ignored so stray
+ * events can never flip state.
+ *
+ * @returns {{ handled: boolean, action: string|null, enabled: boolean, status: string, result: object|null }}
+ */
+export function handleKeyEvent(runtime, key, options = {}) {
+  const settings = options && typeof options === 'object' ? options : {};
+  const enabled = Boolean(runtime && runtime.sound && runtime.sound.enabled);
+  const status =
+    runtime && runtime.animation && typeof runtime.animation === 'object'
+      ? runtime.animation.status
+      : ANIMATION_STATES.IDLE;
+  const ignored = {
+    handled: false,
+    action: null,
+    enabled,
+    status,
+    result: null,
+  };
+
+  if (!runtime || typeof runtime !== 'object') return ignored;
+  if (settings.ctrlKey || settings.metaKey || settings.altKey || settings.repeat) {
+    return ignored;
+  }
+  if (typeof key !== 'string' || key.length !== 1) return ignored;
+
+  const normalized = key.toLowerCase();
+
+  if (normalized === 'm') {
+    const result = setSoundEnabled(runtime, !enabled, {
+      available: settings.available,
+      logger: settings.logger,
+    });
+    return {
+      handled: true,
+      action: 'sound',
+      enabled: result.enabled,
+      status,
+      result,
+    };
+  }
+
+  if (normalized === 'p') {
+    const animation = ensureAnimation(runtime);
+    toggleAnimation(animation);
+    syncAnimationFrame(runtime);
+    return {
+      handled: true,
+      action: 'animation',
+      enabled,
+      status: animation.status,
+      result: null,
+    };
+  }
+
+  return ignored;
+}
+
+/**
+ * Extract a finite, normalised scroll delta from a wheel event (or number).
+ *
+ * p5 normalises wheel events to `event.delta`; raw browser events expose
+ * `deltaY`/`wheelDelta` instead. Ctrl-wheel gestures (browser pinch-zoom) and
+ * malformed events produce `0` so they are ignored by `handleMouseWheel`.
+ */
+export function pickWheelDelta(event) {
+  if (Number.isFinite(event)) return event;
+  if (!event || typeof event !== 'object') return 0;
+  if (event.ctrlKey === true) return 0;
+
+  const candidates = [
+    event.delta,
+    event.deltaY,
+    Number.isFinite(event.wheelDelta) ? -event.wheelDelta : undefined,
+  ];
+  for (const candidate of candidates) {
+    if (Number.isFinite(candidate) && candidate !== 0) return candidate;
+  }
+  return 0;
 }
 
 /** Clamp a zoom level into the configured `[initial, max]` range. */
