@@ -1,6 +1,17 @@
 import { CANVAS, SCROLL_THROTTLE_MS, ZOOM } from './config.js';
 import { createEmptyAssets, getSceneCount } from './assets.js';
 import {
+  ANIMATION_STATES,
+  createAnimationState,
+  handleVisibilityChange as handleAnimationVisibility,
+  selectFrame,
+  setMissingAssets,
+  startAnimation,
+  tickAnimation,
+  toggleAnimation,
+} from './animation.js';
+import { clampParticle } from './render.js';
+import {
   ERROR_CODES,
   ValidationError,
   createErrorReporter,

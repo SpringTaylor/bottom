@@ -195,7 +195,7 @@ export function createSoundGuard(target = globalThis, options = {}) {
         `sound load threw: ${getErrorMessage(thrown)}`,
         { cause: toError(thrown) },
       );
-      notifyFailure(failure, name, wrapped, true);
+      notifyFailure(failure, name, wrapped);
       return null;
     }
   };
