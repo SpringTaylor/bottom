@@ -226,6 +226,7 @@ export function applyPlaybackState(runtime, state) {
   runtime.zoomLevel = state.zoomLevel;
   runtime.lastScrollTime = state.lastScrollTime;
   if ('particle' in state) runtime.particle = state.particle;
+  syncAnimationFrame(runtime);
   return runtime;
 }
 
