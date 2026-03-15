@@ -311,6 +311,11 @@ export function handleMouseWheel(runtime, delta, nowMillis) {
   const playback = validatePlaybackState(runtime, { sceneCount });
   if (!playback.ok) {
     applyPlaybackState(runtime, playback.value);
+    // A corrupt zoom level restarts the zoom progression from the beginning
+    // rather than advancing a scene on the very next wheel event.
+    if (playback.issues.some((issue) => issue.field === 'zoomLevel')) {
+      runtime.zoomLevel = ZOOM.initial;
+    }
     reportValidationIssues(runtime, 'mouseWheel', playback.issues);
   }
 
