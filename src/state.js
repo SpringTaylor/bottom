@@ -340,6 +340,7 @@ export function handleMouseWheel(runtime, delta, nowMillis) {
     }
   }
 
+  syncAnimationFrame(runtime);
   return false;
 }
 
