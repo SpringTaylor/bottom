@@ -363,6 +363,7 @@ export function resizeRuntime(runtime, width, height, options = {}) {
     }
     runtime.canvas.width = validation.value.width;
     runtime.canvas.height = validation.value.height;
+    if (runtime.particle) clampParticle(runtime.particle, runtime.canvas);
 
     if (!validation.ok) {
       reportValidationIssues(runtime, 'windowResized', validation.issues, settings);
