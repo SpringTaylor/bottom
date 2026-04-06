@@ -9,6 +9,7 @@ import {
 } from './errors.js';
 import { createParticle, drawScene } from './render.js';
 import {
+  advanceAnimation,
   createRuntime,
   handleMouseWheel,
   reportRuntimeError,
