@@ -11,6 +11,7 @@ import { createParticle, drawScene } from './render.js';
 import {
   advanceAnimation,
   createRuntime,
+  handleKeyEvent,
   handleMouseWheel,
   reportRuntimeError,
   resizeRuntime,
