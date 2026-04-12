@@ -17,6 +17,7 @@ import {
   pickWheelDelta,
   reportRuntimeError,
   resizeRuntime,
+  setAnimationMissing,
   setSoundEnabled,
 } from './state.js';
 import { createSoundGuard, safeInvoke } from './sound.js';
