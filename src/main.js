@@ -19,6 +19,7 @@ import {
   resizeRuntime,
   setAnimationMissing,
   setSoundEnabled,
+  startRuntimeAnimation,
 } from './state.js';
 import { createSoundGuard, safeInvoke } from './sound.js';
 
