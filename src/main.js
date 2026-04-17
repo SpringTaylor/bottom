@@ -24,6 +24,7 @@ import {
 import { createSoundGuard, safeInvoke } from './sound.js';
 
 export {
+  advanceAnimation,
   clampZoom,
   createRuntime,
   handleMouseWheel,
