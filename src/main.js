@@ -27,6 +27,7 @@ export {
   advanceAnimation,
   clampZoom,
   createRuntime,
+  handleKeyEvent,
   handleMouseWheel,
   reportRuntimeError,
   resizeRuntime,
