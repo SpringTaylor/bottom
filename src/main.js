@@ -29,6 +29,8 @@ export {
   createRuntime,
   handleKeyEvent,
   handleMouseWheel,
+  handleVisibilityChange,
+  pickWheelDelta,
   reportRuntimeError,
   resizeRuntime,
   setSoundEnabled,
