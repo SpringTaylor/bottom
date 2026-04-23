@@ -33,6 +33,7 @@ export {
   pickWheelDelta,
   reportRuntimeError,
   resizeRuntime,
+  setAnimationMissing,
   setSoundEnabled,
 } from './state.js';
 export { createSoundGuard, safeInvoke } from './sound.js';
