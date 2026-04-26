@@ -35,6 +35,7 @@ export {
   resizeRuntime,
   setAnimationMissing,
   setSoundEnabled,
+  startRuntimeAnimation,
 } from './state.js';
 export { createSoundGuard, safeInvoke } from './sound.js';
 export { ERROR_CODES } from './errors.js';
