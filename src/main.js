@@ -116,6 +116,7 @@ export function installSketch(target = globalThis, options = {}) {
   runtime.sound.enabled = sound.enabled;
   runtime.sound.errors = sound.errors;
   let lastDrawErrorKey = null;
+  let lastDrawMillis = null;
 
   const loader = (filename, successCallback, failureCallback) => {
     if (!target || typeof target.loadImage !== 'function') {
