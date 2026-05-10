@@ -162,6 +162,7 @@ export function installSketch(target = globalThis, options = {}) {
       }
       runtime.canvas = { width: CANVAS.width, height: CANVAS.height };
       runtime.particle = createParticle(() => target.random(), CANVAS);
+      startRuntimeAnimation(runtime);
     } catch (error) {
       reportRuntimeError(runtime, error, 'setup');
     }
