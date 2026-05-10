@@ -139,6 +139,7 @@ export function installSketch(target = globalThis, options = {}) {
       });
 
       const summary = summarizeAssetErrors(runtime.assets);
+      setAnimationMissing(runtime, summary.failedRequired);
       if (summary.count > 0) {
         const requiredNote =
           summary.failedRequired.length > 0
