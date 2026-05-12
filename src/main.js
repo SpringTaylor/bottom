@@ -170,6 +170,17 @@ export function installSketch(target = globalThis, options = {}) {
 
   target.draw = function draw() {
     try {
+      const rawMillis = typeof target.millis === 'function' ? Number(target.millis()) : 0;
+      if (Number.isFinite(rawMillis)) {
+        const delta =
+          lastDrawMillis === null || rawMillis < lastDrawMillis
+            ? 0
+            : rawMillis - lastDrawMillis;
+        lastDrawMillis = rawMillis;
+        advanceAnimation(runtime, delta);
+      } else {
+        advanceAnimation(runtime, 0);
+      }
       drawScene(graphics, runtime);
       lastDrawErrorKey = null;
     } catch (error) {
