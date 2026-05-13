@@ -195,7 +195,7 @@ export function installSketch(target = globalThis, options = {}) {
 
   target.mouseWheel = function mouseWheel(event) {
     try {
-      const delta = event && typeof event === 'object' ? event.delta : undefined;
+      const delta = pickWheelDelta(event);
       const nowMillis =
         typeof target.millis === 'function' ? target.millis() : 0;
       return handleMouseWheel(runtime, delta, nowMillis);
