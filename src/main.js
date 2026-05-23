@@ -229,7 +229,7 @@ export function installSketch(target = globalThis, options = {}) {
     }
   };
 
-  target.keyPressed = function keyPressed() {
+  target.keyPressed = function keyPressed(event) {
     try {
       const key = typeof target.key === 'string' ? target.key.toLowerCase() : '';
       if (key !== 'm') return undefined;
