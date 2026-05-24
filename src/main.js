@@ -231,11 +231,18 @@ export function installSketch(target = globalThis, options = {}) {
 
   target.keyPressed = function keyPressed(event) {
     try {
-      const key = typeof target.key === 'string' ? target.key.toLowerCase() : '';
-      if (key !== 'm') return undefined;
-
-      const desired = !runtime.sound.enabled;
-      const result = setSoundEnabled(runtime, desired, {
+      const source = event && typeof event === 'object' ? event : {};
+      const key =
+        typeof source.key === 'string'
+          ? source.key
+          : typeof target.key === 'string'
+            ? target.key
+            : '';
+      const result = handleKeyEvent(runtime, key, {
+        ctrlKey: Boolean(source.ctrlKey),
+        metaKey: Boolean(source.metaKey),
+        altKey: Boolean(source.altKey),
+        repeat: Boolean(source.repeat),
         available: sound.available,
         logger,
       });
