@@ -246,10 +246,16 @@ export function installSketch(target = globalThis, options = {}) {
         available: sound.available,
         logger,
       });
-      sound.setEnabled(result.enabled);
-      runtime.sound.available = sound.available;
-      runtime.sound.enabled = result.enabled;
-      return result.enabled;
+      if (!result.handled) return undefined;
+
+      if (result.action === 'sound') {
+        sound.setEnabled(result.enabled);
+        runtime.sound.available = sound.available;
+        runtime.sound.enabled = result.enabled;
+        return result.enabled;
+      }
+
+      return result.status;
     } catch (error) {
       reportRuntimeError(runtime, error, 'keyPressed');
       return undefined;
