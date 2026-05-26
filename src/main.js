@@ -262,6 +262,25 @@ export function installSketch(target = globalThis, options = {}) {
     }
   };
 
+  const doc =
+    target.document && typeof target.document === 'object' ? target.document : null;
+  const onVisibilityChange = () => {
+    try {
+      const hidden = Boolean(doc && (doc.hidden || doc.visibilityState === 'hidden'));
+      handleVisibilityChange(runtime, hidden);
+    } catch (error) {
+      reportRuntimeError(runtime, error, 'visibilityChange');
+    }
+  };
+  if (doc && typeof doc.addEventListener === 'function') {
+    doc.addEventListener('visibilitychange', onVisibilityChange);
+  }
+  runtime.dispose = function dispose() {
+    if (doc && typeof doc.removeEventListener === 'function') {
+      doc.removeEventListener('visibilitychange', onVisibilityChange);
+    }
+  };
+
   return runtime;
 }
 
