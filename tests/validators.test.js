@@ -96,7 +96,15 @@ test('validatePlaybackState repairs corrupt fields and reports every issue', () 
 
   const fields = result.issues.map((issue) => issue.field);
   assert.deepEqual(fields, ['index', 'zoomLevel', 'lastScrollTime', 'particle']);
-  assert.ok(result.issues.every((issue) => issue.code === ERROR_CODES.INVALID_PLAYBACK_STATE));
+  const codes = Object.fromEntries(
+    result.issues.map((issue) => [issue.field, issue.code]),
+  );
+  assert.deepEqual(codes, {
+    index: ERROR_CODES.INVALID_FRAME_INDEX,
+    zoomLevel: ERROR_CODES.INVALID_PLAYBACK_STATE,
+    lastScrollTime: ERROR_CODES.INVALID_PLAYBACK_STATE,
+    particle: ERROR_CODES.INVALID_PLAYBACK_STATE,
+  });
 });
 
 test('validatePlaybackState normalises missing or invalid states', () => {
