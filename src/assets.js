@@ -206,7 +206,9 @@ function assignLayer(assets, entry, image) {
  *      `assets.errors` (`{ filename, id, role, code, message }`).
  *   3. When `options.createFallback` is supplied, the failed layer receives the
  *      returned placeholder (and is listed in `assets.fallbacks`); otherwise the
- *      layer stays `null`. Either way the remaining images keep loading.
+ *      layer stays `null`. Failure callbacks that arrive after a loader already
+ *      returned an image swap the layer for its placeholder once. Either way
+ *      the remaining images keep loading.
  *
  * @param {(filename: string, success?: Function, failure?: Function) => any} loadImage
  * @param {{
