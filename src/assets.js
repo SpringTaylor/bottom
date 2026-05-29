@@ -258,6 +258,8 @@ export function loadAssets(loadImage, options = {}) {
     return assets;
   }
 
+  const fallbackImages = new Map();
+
   const failLayer = (entry, error, code) => {
     recordFailure(
       assets,
