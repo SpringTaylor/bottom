@@ -277,6 +277,7 @@ export function loadAssets(loadImage, options = {}) {
     try {
       const fallback = settings.createFallback(entry, error);
       if (fallback === null || fallback === undefined) return null;
+      fallbackImages.set(key, fallback);
       assets.fallbacks.push({
         id: entry.id,
         filename: entry.filename,
