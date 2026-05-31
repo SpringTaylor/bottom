@@ -304,6 +304,18 @@ export function loadAssets(loadImage, options = {}) {
   };
 
   const safeLoad = (entry) => {
+    let failureAnnounced = false;
+    let announcedFallback = null;
+
+    const onFailure = (error) => {
+      failureAnnounced = true;
+      announcedFallback = failLayer(entry, error, ERROR_CODES.ASSET_LOAD_FAILED);
+      // p5 may report a failure after the loader already returned an image:
+      // swap the layer for its placeholder immediately so the renderer skips
+      // the broken image instead of drawing it.
+      assignLayer(assets, entry, announcedFallback);
+    };
+
     let image;
     try {
       image = loadImage(entry.filename, undefined, (error) => {
