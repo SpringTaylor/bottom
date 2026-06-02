@@ -323,6 +323,8 @@ export function loadAssets(loadImage, options = {}) {
       return failLayer(entry, error, ERROR_CODES.ASSET_LOAD_FAILED);
     }
 
+    if (failureAnnounced) return announcedFallback;
+
     if (image === null || image === undefined) {
       return failLayer(
         entry,
