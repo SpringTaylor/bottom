@@ -318,20 +318,7 @@ export function loadAssets(loadImage, options = {}) {
 
     let image;
     try {
-      image = loadImage(entry.filename, undefined, (error) => {
-        recordFailure(
-          assets,
-          reported,
-          {
-            filename: entry.filename,
-            id: entry.id,
-            role: entry.role,
-            code: ERROR_CODES.ASSET_LOAD_FAILED,
-          },
-          error,
-          settings,
-        );
-      });
+      image = loadImage(entry.filename, undefined, onFailure);
     } catch (error) {
       return failLayer(entry, error, ERROR_CODES.ASSET_LOAD_FAILED);
     }
