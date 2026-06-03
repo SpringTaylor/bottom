@@ -54,7 +54,8 @@ export function safeInvoke(fn, thisArg = null, args = [], options = {}) {
  * The sketch never depends on audio: when `loadSound` is missing or throws,
  * the guard reports availability, records a structured error and invokes the
  * failure callback (with a `SoundUnavailableError` / `SoundOperationError`)
- * instead of crashing the preload.
+ * instead of crashing the preload. Blank or non-string filenames are rejected
+ * with a `ValidationError` before `loadSound` is ever called.
  *
  * @param {object} [target] global object exposing p5.sound's `loadSound`
  * @param {{
