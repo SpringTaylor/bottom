@@ -114,8 +114,11 @@ export function createSoundGuard(target = globalThis, options = {}) {
     return entry;
   };
 
-  const nameOf = (filename) =>
-    typeof filename === 'string' && filename.length > 0 ? filename : '<unknown>';
+  const nameOf = (filename) => {
+    if (typeof filename !== 'string') return '<unknown>';
+    const trimmed = filename.trim();
+    return trimmed.length > 0 ? trimmed : '<unknown>';
+  };
 
   const notifyFailure = (failure, filename, error) => {
     record(error, filename);
