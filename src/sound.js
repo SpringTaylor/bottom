@@ -149,6 +149,15 @@ export function createSoundGuard(target = globalThis, options = {}) {
 
     if (!enabled) return null;
 
+    if (name === '<unknown>') {
+      const error = new ValidationError(
+        'sound filename must be a non-empty string',
+        { field: 'filename', value: filename },
+      );
+      notifyFailure(failure, name, error);
+      return null;
+    }
+
     // Wrap user callbacks so exceptions inside them stay inside the guard.
     const successWrapper =
       typeof success === 'function'
