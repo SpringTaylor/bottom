@@ -103,3 +103,49 @@ test('failed preloads record errors, install placeholders and park the animation
   assert.ok(!drawnImages.includes('4.1.png'));
   assert.ok(drawnImages.includes('4.2.png'));
 });
+
+test('a failure callback arriving after the loader returned swaps the layer for a placeholder', () => {
+  const announced = [];
+  const target = createMockP5({
+    onLoadImage(filename, success, failure) {
+      if (filename === '4.3.png') {
+        announced.push(failure);
+        return createMockImage(filename);
+      }
+      return undefined;
+    },
+  });
+  const runtime = installSketch(target, { logger: silentLogger });
+
+  target.preload();
+  assert.equal(announced.length, 1);
+  assert.equal(runtime.assets.errors.length, 0);
+  assert.equal(runtime.assets.scenes[2].foreground.name, '4.3.png');
+
+  announced[0](new Error('connection reset'));
+  announced[0](new Error('connection reset again'));
+
+  assert.equal(runtime.assets.errors.length, 1);
+  assert.equal(runtime.assets.errors[0].filename, '4.3.png');
+  assert.equal(runtime.assets.errors[0].id, 'scene3.foreground');
+  assert.equal(runtime.assets.errors[0].message, 'connection reset');
+  assert.equal(runtime.assets.fallbacks.length, 1);
+  assert.equal(runtime.assets.scenes[2].foreground.fallback, true);
+  assert.equal(runtime.assets.scenes[2].foreground.reason, 'connection reset');
+  assert.ok(runtime.assets.scenes[3].foreground);
+});
+test('preload without a p5 loader falls back cleanly for every layer', () => {
+  const target = createMockP5();
+  delete target.loadImage;
+  const runtime = installSketch(target, { logger: silentLogger });
+
+  assert.doesNotThrow(() => target.preload());
+
+  assert.ok(runtime.assets.errors.length > 0);
+  assert.equal(runtime.assets.errors.length, runtime.assets.fallbacks.length);
+  assert.equal(runtime.assets.errors[0].filename, '4.1.png');
+  assert.equal(runtime.assets.errors[0].code, ERROR_CODES.ASSET_LOAD_FAILED);
+  assert.match(runtime.assets.errors[0].message, /loadImage is not available/);
+  assert.equal(runtime.animation.status, ANIMATION_STATES.MISSING_ASSET);
+  assert.ok(runtime.animation.missing.includes('4.1.png'));
+});
