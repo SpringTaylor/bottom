@@ -149,3 +149,21 @@ test('preload without a p5 loader falls back cleanly for every layer', () => {
   assert.equal(runtime.animation.status, ANIMATION_STATES.MISSING_ASSET);
   assert.ok(runtime.animation.missing.includes('4.1.png'));
 });
+
+test('a throwing logger during preload is reported instead of aborting the hook', () => {
+  const broken = createBrokenLogger();
+  const target = createMockP5({
+    onLoadImage(filename) {
+      if (filename === 'b.png') throw new Error('particle missing');
+      return undefined;
+    },
+  });
+  const runtime = installSketch(target, { logger: broken.logger });
+
+  assert.doesNotThrow(() => target.preload());
+  assert.ok(broken.calls > 0);
+  assert.equal(runtime.errors.length, 1);
+  assert.equal(runtime.errors[0].context, 'preload');
+  assert.equal(runtime.errors[0].message, 'particle missing');
+  assert.equal(runtime.assets.scenes[0].foreground, null);
+});
