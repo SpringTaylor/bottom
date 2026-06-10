@@ -41,3 +41,43 @@ export function createBrokenLogger() {
   };
   return state;
 }
+
+/** Minimal stand-in for a p5.Image returned by `loadImage`. */
+export function createMockImage(filename, width = 400, height = 300) {
+  return { name: filename, filename, width, height };
+}
+
+/** Document double that records visibility listeners and can dispatch them. */
+export function createMockDocument() {
+  const listeners = new Map();
+  return {
+    hidden: false,
+    visibilityState: 'visible',
+    addEventListener(type, handler) {
+      if (typeof handler !== 'function') return;
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(handler);
+    },
+    removeEventListener(type, handler) {
+      if (listeners.has(type)) listeners.get(type).delete(handler);
+    },
+    listenerCount(type) {
+      return listeners.has(type) ? listeners.get(type).size : 0;
+    },
+    dispatch(type) {
+      const handlers = listeners.has(type) ? [...listeners.get(type)] : [];
+      for (const handler of handlers) handler({ type });
+      return handlers.length;
+    },
+    setHidden(hidden) {
+      this.hidden = Boolean(hidden);
+      this.visibilityState = this.hidden ? 'hidden' : 'visible';
+    },
+  };
+}
+
+/** Wheel-event helper accepting p5-style or raw browser shapes. */
+export function createWheelEvent(delta, overrides = {}) {
+  const settings = overrides && typeof overrides === 'object' ? overrides : {};
+  return { delta, deltaY: delta, ...settings };
+}
