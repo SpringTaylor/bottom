@@ -167,3 +167,46 @@ test('a throwing logger during preload is reported instead of aborting the hook'
   assert.equal(runtime.errors[0].message, 'particle missing');
   assert.equal(runtime.assets.scenes[0].foreground, null);
 });
+
+test('a throwing createCanvas is reported through the setup boundary', () => {
+  const target = createMockP5();
+  const runtime = installSketch(target, { logger: silentLogger });
+  target.preload();
+  target.createCanvas = () => {
+    throw new Error('webgl unavailable');
+  };
+
+  assert.doesNotThrow(() => target.setup());
+  assert.equal(runtime.errors.length, 1);
+  assert.equal(runtime.errors[0].context, 'setup');
+  assert.equal(runtime.errors[0].message, 'webgl unavailable');
+  assert.equal(runtime.particle, null);
+  assert.doesNotThrow(() => target.draw());
+});
+
+test('draw contains rendering errors and reports each unique failure once', () => {
+  const target = createMockP5();
+  const runtime = installSketch(target, { logger: silentLogger });
+  target.preload();
+  target.setup();
+
+  const healthyBackground = target.background;
+  target.background = () => {
+    throw new Error('canvas context lost');
+  };
+
+  assert.doesNotThrow(() => target.draw());
+  assert.doesNotThrow(() => target.draw());
+  assert.equal(runtime.errors.length, 1);
+  assert.equal(runtime.errors[0].context, 'draw');
+  assert.equal(runtime.errors[0].message, 'canvas context lost');
+
+  target.background = healthyBackground;
+  assert.doesNotThrow(() => target.draw());
+  target.background = () => {
+    throw new Error('canvas context lost');
+  };
+  assert.doesNotThrow(() => target.draw());
+  assert.equal(runtime.errors.length, 2);
+});
+// MARKER_APPEND
