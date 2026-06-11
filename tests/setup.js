@@ -81,3 +81,45 @@ export function createWheelEvent(delta, overrides = {}) {
   const settings = overrides && typeof overrides === 'object' ? overrides : {};
   return { delta, deltaY: delta, ...settings };
 }
+
+/** Keyboard-event helper with no modifiers unless explicitly overridden. */
+export function createKeyEvent(key, overrides = {}) {
+  const settings = overrides && typeof overrides === 'object' ? overrides : {};
+  return {
+    key,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    repeat: false,
+    ...settings,
+  };
+}
+
+function resolveSoundBehaviour(sound) {
+  if (typeof sound === 'function') return sound;
+
+  if (sound === 'ok' || sound === true) {
+    return (filename, success) => {
+      const loaded = { name: filename };
+      if (typeof success === 'function') success(loaded);
+      return loaded;
+    };
+  }
+
+  if (sound === 'fail') {
+    return (filename, success, failure) => {
+      if (typeof failure === 'function') {
+        failure(new Error('sound file could not be decoded'));
+      }
+      return null;
+    };
+  }
+
+  if (sound === 'throw') {
+    return () => {
+      throw new Error('audio context unavailable');
+    };
+  }
+
+  return null;
+}
